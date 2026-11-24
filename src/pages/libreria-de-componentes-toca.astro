@@ -45,6 +45,7 @@ import CatalogoFiltrable from "../components/toca/CatalogoFiltrable.astro";
 import UbicacionMapa from "../components/toca/UbicacionMapa.astro";
 import BannerContenido from "../components/toca/BannerContenido.astro";
 import BannerTabs from "../components/toca/BannerTabs.astro";
+import ReservaSevenRooms from "../components/toca/ReservaSevenRooms.astro";
 
 // Datos dummy tomados del diseño "TOCA Social — Rediseño web".
 const planes = {
@@ -886,6 +887,26 @@ const bannerTabs = {
     ]
 };
 
+// Grupo "sevenrooms": reserva contra la API de SevenRooms. Sin credenciales
+// en el entorno el componente entra en modo demo (datos deterministas).
+const reservaSevenRooms = {
+    venue_id: "demo-toca",
+    venue_group_id: "",
+    titulo: "Reserva tu partida",
+    tituloHtmlTag: "h2",
+    subtitulo: "Elige experiencia, horario y confirma en un par de pasos.",
+    subtituloHtmlTag: "p",
+    color_fondo_override: "",
+    mostrar_experiencias: true,
+    mostrar_extras: true,
+    categorias_extra: [],
+    max_jugadores: 12,
+    dias_anticipacion: 14,
+    duracion_minima: 30,
+    texto_politica: "Al reservar aceptas la política de cancelaciones y el reglamento de la sede.",
+    whatsapp: "528181234567"
+};
+
 const grupos = [
     { id: "planes", label: "Elige tu jugada" },
     { id: "juegos", label: "Nuestros juegos" },
@@ -911,7 +932,8 @@ const grupos = [
     { id: "catalogo-filtrable", label: "Contenido · Catálogo filtrable" },
     { id: "ubicacion-mapa", label: "Mapa · Ubicación" },
     { id: "banner-contenido", label: "Banner · Contenido" },
-    { id: "banner-tabs", label: "Banner · Tabs" }
+    { id: "banner-tabs", label: "Banner · Tabs" },
+    { id: "reserva-sevenrooms", label: "Reserva · SevenRooms" }
 ];
 ---
 
@@ -978,6 +1000,7 @@ const grupos = [
         <div id="ubicacion-mapa" class="bloque"><UbicacionMapa {...ubicacionMapa} /></div>
         <div id="banner-contenido" class="bloque"><BannerContenido {...bannerContenido} /></div>
         <div id="banner-tabs" class="bloque"><BannerTabs {...bannerTabs} /></div>
+        <div id="reserva-sevenrooms" class="bloque"><ReservaSevenRooms {...reservaSevenRooms} /></div>
     </div>
 
     <script is:inline>
