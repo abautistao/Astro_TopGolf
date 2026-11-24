@@ -3,6 +3,14 @@ export const prerender = false;
 import type { APIRoute } from "astro";
 import { getSevenRoomsToken } from "../../../../../lib/sevenrooms";
 
+/**
+ * Los ids de SevenRooms son alfanuméricos (a veces con guiones). Cualquier
+ * otra cosa —`..`, `/`, `?`, `#`— se rechaza antes de tocar la API: sin esto
+ * un id con traversing reescribe el path del upstream y la petición sale con
+ * el token de SevenRooms.
+ */
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 export const GET: APIRoute = async ({ request, locals, params }) => {
   try {
     const id = params.id;
@@ -12,12 +20,20 @@ export const GET: APIRoute = async ({ request, locals, params }) => {
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (!ID_PATTERN.test(id)) {
+      return new Response(JSON.stringify({ error: "Invalid venue_group id" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     const env = locals.runtime?.env;
     const token = await getSevenRoomsToken(env);
 
     const incoming = new URL(request.url);
-    const upstream = new URL(`https://api.sevenrooms.com/2_4/venue_groups/${id}/availability`);
+    const upstream = new URL(
+      `https://api.sevenrooms.com/2_4/venue_groups/${encodeURIComponent(id)}/availability`,
+    );
     incoming.searchParams.forEach((value, key) => {
       upstream.searchParams.append(key, value);
     });

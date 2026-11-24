@@ -39,25 +39,86 @@ function jsonError(message: string, status: number) {
 }
 
 /**
- * Un solo objeto JSON con una clave por extra. Unir varios objetos con
- * coma produce JSON inválido y la reserva se rechaza.
+ * Catálogo de extras de la sede. El precio lo decide SIEMPRE el servidor:
+ * el navegador manda el que cree, pero aquí se resuelve contra el catálogo
+ * de SevenRooms (fuente autoritativa) y si no se puede resolver se rechaza
+ * la reserva en vez de confiar en el cliente.
  */
-function buildUpgradeInventories(upgrades: unknown): string | null {
-  if (!Array.isArray(upgrades) || upgrades.length === 0) return null;
+type CatalogEntry = { price: number; min: number; max: number };
 
-  const inventories: Record<string, { price: number; quantity: number }> = {};
+const CATALOG_TTL_MS = 5 * 60 * 1000;
 
-  for (const raw of upgrades as UpgradeInput[]) {
-    if (!raw || !isValidId(raw.id)) continue;
-    const quantity = Math.max(1, Math.min(99, Math.floor(Number(raw.quantity) || 1)));
-    const price = Math.max(0, Number(raw.price) || 0);
-    inventories[raw.id] = { price, quantity };
+let catalogCache: {
+  venueId: string;
+  expiresAt: number;
+  entries: Map<string, CatalogEntry>;
+} | null = null;
+
+async function loadUpgradeCatalog(
+  venueId: string,
+  token: string,
+): Promise<Map<string, CatalogEntry>> {
+  if (catalogCache && catalogCache.venueId === venueId && Date.now() < catalogCache.expiresAt) {
+    return catalogCache.entries;
   }
 
-  const keys = Object.keys(inventories);
-  if (keys.length === 0) return null;
+  const headers = { Authorization: token };
+  const entries = new Map<string, CatalogEntry>();
 
-  return JSON.stringify(inventories);
+  const catRes = await fetch(
+    `${SEVENROOMS_API}/upgrade_categories?venue_id=${encodeURIComponent(venueId)}`,
+    { headers },
+  );
+  if (!catRes.ok) {
+    throw new Error(`SevenRooms upgrade_categories failed: ${catRes.status}`);
+  }
+
+  const catJson: any = await catRes.json().catch(() => ({}));
+  const categories: any[] = Array.isArray(catJson?.data?.upgrade_categories)
+    ? catJson.data.upgrade_categories
+    : [];
+
+  for (const category of categories.slice(0, 25)) {
+    const categoryId = category?.id;
+    if (!categoryId) continue;
+
+    const upRes = await fetch(
+      `${SEVENROOMS_API}/upgrade_categories/${encodeURIComponent(String(categoryId))}/upgrades`,
+      { headers },
+    );
+    if (!upRes.ok) continue;
+
+    const upJson: any = await upRes.json().catch(() => ({}));
+    const ups: any[] = Array.isArray(upJson?.data?.upgrades) ? upJson.data.upgrades : [];
+
+    for (const up of ups) {
+      const id = up?.id ?? up?.upgrade_id;
+      if (!id) continue;
+      const price = Number(up.price ?? up.base_price ?? up.total_cost ?? 0);
+      entries.set(String(id), {
+        price: Number.isFinite(price) ? Math.max(0, price) : 0,
+        min: Number(up.minimum_quantity_required) || 1,
+        max: Number(up.maximum_quantity_allowed) || 0,
+      });
+    }
+  }
+
+  catalogCache = { venueId, expiresAt: Date.now() + CATALOG_TTL_MS, entries };
+  return entries;
+}
+
+/**
+ * Un solo objeto JSON con una clave por extra:
+ * {"id1":{"price":0,"quantity":1},"id2":{"price":0,"quantity":1}}.
+ * Unir varios objetos con coma produce JSON inválido y la reserva se rechaza.
+ * El `price` es el del catálogo de la sede, nunca el que declara el navegador.
+ */
+function buildUpgradeInventories(
+  resolved: Record<string, { price: number; quantity: number }>,
+): string | null {
+  const keys = Object.keys(resolved);
+  if (keys.length === 0) return null;
+  return JSON.stringify(resolved);
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -122,7 +183,35 @@ export const POST: APIRoute = async ({ request, locals }) => {
       form.set("access_persistent_id", String(access_persistent_id));
     }
 
-    const upgradeInventories = buildUpgradeInventories(upgrades);
+    const requested: UpgradeInput[] = Array.isArray(upgrades)
+      ? (upgrades as UpgradeInput[]).filter((u) => u && isValidId(u.id))
+      : [];
+
+    let upgradeInventories: string | null = null;
+    if (requested.length > 0) {
+      const catalog = await loadUpgradeCatalog(venue_id, token);
+      const resolved: Record<string, { price: number; quantity: number }> = {};
+
+      for (const raw of requested) {
+        const entry = catalog.get(String(raw.id));
+        if (!entry) {
+          return jsonError(
+            "No pudimos verificar el precio de uno de los extras seleccionados.",
+            400,
+          );
+        }
+
+        const quantity = Math.max(1, Math.min(99, Math.floor(Number(raw.quantity) || 1)));
+        if (quantity < entry.min || (entry.max > 0 && quantity > entry.max)) {
+          return jsonError("La cantidad de un extra no es válida para este venue.", 400);
+        }
+
+        resolved[String(raw.id)] = { price: entry.price, quantity };
+      }
+
+      upgradeInventories = buildUpgradeInventories(resolved);
+    }
+
     if (upgradeInventories) {
       form.set("upgrade_inventories", upgradeInventories);
     }

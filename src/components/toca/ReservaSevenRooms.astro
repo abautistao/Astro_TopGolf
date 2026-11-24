@@ -2653,9 +2653,9 @@ const cfg = {
         itemId = "",
     ): string => `
       <div class="sr7-stepper">
-        <button data-act="${act}" data-d="-1" data-id="${itemId}" ${value <= min ? "disabled" : ""} aria-label="Quitar ${what}">${ic(I.minus, 18, 2.5)}</button>
+        <button data-act="${act}" data-d="-1" data-id="${esc(itemId)}" ${value <= min ? "disabled" : ""} aria-label="Quitar ${esc(what)}">${ic(I.minus, 18, 2.5)}</button>
         <output aria-live="polite">${value}</output>
-        <button data-act="${act}" data-d="1" data-id="${itemId}" ${value >= max ? "disabled" : ""} aria-label="Agregar ${what}">${ic(I.plus, 18, 2.5)}</button>
+        <button data-act="${act}" data-d="1" data-id="${esc(itemId)}" ${value >= max ? "disabled" : ""} aria-label="Agregar ${esc(what)}">${ic(I.plus, 18, 2.5)}</button>
       </div>`;
 
     const expCards = (ctx: Sr7Ctx): string => {
@@ -2801,7 +2801,10 @@ const cfg = {
     const v2 = (ctx: Sr7Ctx): string => {
         const sel = ctx.S.slotId !== null;
         const slot = currentSlot(ctx);
-        const priceNow = sel && slot ? `${money(slot.cost * ctx.S.players)} · ${expName(ctx)}` : "Elige un horario";
+        const priceNow =
+            sel && slot
+                ? `${money(slot.cost * ctx.S.players)} · ${esc(expName(ctx))}`
+                : "Elige un horario";
         return `
       <main class="sr7-screen">
         ${topbar(ctx, 2, `${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""} · ${esc(expName(ctx))}`)}
@@ -2860,7 +2863,7 @@ const cfg = {
             ls.length <= 3
                 ? ls
                       .filter((l) => l[2] !== "disc")
-                      .map((l) => `${l[0].replace(/ ×.*| ·.*/, "")} ${money(l[1])}`)
+                      .map((l) => `${esc(l[0].replace(/ ×.*| ·.*/, ""))} ${money(l[1])}`)
                       .join(" + ")
                 : `${ls.length} conceptos`;
         const slot = currentSlot(ctx);
@@ -2944,7 +2947,7 @@ const cfg = {
         ${fieldHTML(ctx, "name", "Nombre completo", "Ej. Ana López", "text", 'autocomplete="name"')}
         ${fieldHTML(ctx, "email", "Correo", "tucorreo@ejemplo.com", "email", 'autocomplete="email" inputmode="email"', "Aquí te enviamos la confirmación y el enlace de pago.")}
         <div class="sr7-two">
-          ${fieldHTML(ctx, "phone", "Celular", "81 1234 5678", "tel", 'autocomplete="tel" inputmode="tel"', "10 dígitos. Te confirmamos por WhatsApp.")}
+          ${fieldHTML(ctx, "phone", "Celular", "81 1234 5678", "tel", 'autocomplete="tel" inputmode="tel"', "10 a 15 dígitos. Te confirmamos por WhatsApp.")}
           ${fieldHTML(ctx, "bday", "Cumpleaños <i>(opcional)</i>", "dd / mm", "text", 'inputmode="numeric" maxlength="7"', "Para enviarte una promoción en tu cumpleaños.")}
         </div>
         <div class="sr7-policy">${policyText} <a href="#" data-act="refund">Condiciones de reembolso</a></div>
@@ -3275,14 +3278,30 @@ const cfg = {
     /* ================================================================
        Validación (S6)
        ================================================================ */
+
+    /**
+     * Normaliza el celular a E.164 (`+` seguido de 10 a 15 dígitos), que es el
+     * formato que exige SevenRooms.
+     *  - 10 dígitos ⇒ se asume número mexicano y se antepone el prefijo 52.
+     *  - Cualquier otra longitud ⇒ se usa tal cual, con `+` y sin inventar un
+     *    código de país (así un internacional conserva su prefijo real).
+     *  - Si el resultado se sale de 10-15 dígitos se devuelve "" para que la
+     *    validación del formulario lo rechace en vez de mandar un número mal
+     *    formado a SevenRooms.
+     */
+    const normalizePhone = (value: string): string => {
+        const digits = value.replace(/\D/g, "");
+        if (!digits) return "";
+        const e164 = digits.length === 10 ? `52${digits}` : digits;
+        if (e164.length < 10 || e164.length > 15) return "";
+        return `+${e164}`;
+    };
+
     const RULES: Record<string, (value: string) => string> = {
         name: (v) => (v.trim().length >= 3 ? "" : "Escribe tu nombre completo."),
         email: (v) =>
             /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Revisa tu correo.",
-        phone: (v) => {
-            const n = v.replace(/\D/g, "").replace(/^52/, "");
-            return n.length === 10 ? "" : "Celular a 10 dígitos.";
-        },
+        phone: (v) => (normalizePhone(v) ? "" : "Celular a 10 a 15 dígitos."),
         bday: (v) => {
             if (!v.trim()) return "";
             const m = v.match(/^(\d{2})\s?\/\s?(\d{2})$/);
@@ -3419,13 +3438,6 @@ const cfg = {
         if (!parts.length) return ["", ""];
         if (parts.length === 1) return [parts[0], parts[0]];
         return [parts[0], parts.slice(1).join(" ")];
-    };
-
-    const normalizePhone = (value: string): string => {
-        const digits = value.replace(/\D/g, "");
-        if (digits.length === 12 && digits.startsWith("52")) return `+${digits}`;
-        if (digits.length === 10) return `+52${digits}`;
-        return digits;
     };
 
     const buildNotes = (ctx: Sr7Ctx): string => {
