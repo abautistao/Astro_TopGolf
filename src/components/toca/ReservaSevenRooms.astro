@@ -1,0 +1,3936 @@
+---
+// src/components/toca/ReservaSevenRooms.astro
+// Componente exclusivo de SevenRooms: porta la UX del prototipo v2
+// (/home/efrenpech/Descargas/prototipo-reserva-v2.html) y la conecta con la API real
+// a través de src/lib/sevenrooms-booking.ts (proxies locales, nunca el token en el navegador).
+import { resolverTag } from "../../utils/html-tag";
+
+interface Props {
+    venue_id?: string;
+    venue_group_id?: string;
+    titulo?: string;
+    tituloHtmlTag?: string | null;
+    subtitulo?: string;
+    subtituloHtmlTag?: string | null;
+    color_fondo_override?: string | null;
+    mostrar_experiencias?: boolean;
+    mostrar_extras?: boolean;
+    categorias_extra?: string;
+    max_jugadores?: number;
+    dias_anticipacion?: number;
+    duracion_minima?: number;
+    texto_politica?: string;
+    whatsapp?: string;
+}
+
+const {
+    venue_id = "",
+    venue_group_id = "",
+    titulo = "",
+    tituloHtmlTag = null,
+    subtitulo = "",
+    subtituloHtmlTag = null,
+    color_fondo_override = null,
+    mostrar_experiencias = true,
+    mostrar_extras = true,
+    categorias_extra = "",
+    max_jugadores = 12,
+    dias_anticipacion = 14,
+    duracion_minima = 0,
+    texto_politica = "",
+    whatsapp = "",
+} = Astro.props;
+
+const TituloTag = resolverTag(tituloHtmlTag, "h1");
+const SubtituloTag = resolverTag(subtituloHtmlTag, "p");
+
+const categorias = (categorias_extra ?? "")
+    .split(",")
+    .map((c) => String(c).trim())
+    .filter(Boolean);
+
+const num = (value: unknown, fallback: number): number => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+// Configuración que el script cliente necesita. Viaja en `data-sr7-cfg`.
+const cfg = {
+    venueId: String(venue_id ?? ""),
+    venueGroupId: String(venue_group_id ?? ""),
+    title: String(titulo ?? ""),
+    titleTag: resolverTag(tituloHtmlTag, "h1"),
+    subtitle: String(subtitulo ?? ""),
+    subtitleTag: resolverTag(subtituloHtmlTag, "p"),
+    showExperiences: mostrar_experiencias !== false,
+    showExtras: mostrar_extras !== false,
+    extraCategories: categorias,
+    maxPlayers: num(max_jugadores, 12),
+    daysAhead: num(dias_anticipacion, 14),
+    minDuration: num(duracion_minima, 0),
+    policyText: String(texto_politica ?? ""),
+    whatsapp: String(whatsapp ?? ""),
+};
+---
+
+<section
+    class="sr7-root"
+    data-sr7-root
+    data-sr7-cfg={JSON.stringify(cfg)}
+    style={color_fondo_override ? `--sr7-bg: ${color_fondo_override};` : undefined}
+>
+    <noscript>
+        <div class="sr7-noscript">
+            <TituloTag>{titulo || "Arma tu reta"}</TituloTag>
+            <SubtituloTag>{subtitulo || "Activa JavaScript para reservar."}</SubtituloTag>
+        </div>
+    </noscript>
+</section>
+
+<style is:global>
+    /* ================================================================
+       Reserva SevenRooms — port del prototipo v2 con los tokens del tema.
+       Todas las clases llevan el prefijo `sr7-` para no filtrar al resto
+       del sitio. La UI se dibuja desde JS, por eso el bloque es global.
+       Colores: siempre variables del tema (nunca hex).
+       ================================================================ */
+
+    .sr7-root {
+        --sr7-bg: var(--surface-brand-primary);
+        --sr7-card: color-mix(in srgb, var(--surface-brand-primary) 88%, var(--neutral-text-inverted));
+        --sr7-card2: color-mix(in srgb, var(--surface-brand-primary) 80%, var(--neutral-text-inverted));
+        --sr7-tile: color-mix(in srgb, var(--surface-brand-primary) 66%, var(--neutral-text-inverted));
+        --sr7-line: color-mix(in srgb, var(--surface-brand-primary) 78%, var(--neutral-text-inverted));
+        --sr7-line2: color-mix(in srgb, var(--surface-brand-primary) 60%, var(--neutral-text-inverted));
+        --sr7-mint: var(--brand-interactive-base);
+        --sr7-pink: var(--surface-brand-secondary);
+        --sr7-text: var(--neutral-text-inverted);
+        --sr7-muted: color-mix(in srgb, var(--neutral-text-inverted) 72%, var(--surface-brand-primary));
+        --sr7-dim: color-mix(in srgb, var(--neutral-text-inverted) 60%, var(--surface-brand-primary));
+        --sr7-ink: var(--surface-brand-primary);
+        --sr7-overlay: color-mix(in srgb, var(--neutral-background-strong) 75%, transparent);
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 440px;
+        min-height: 100dvh;
+        margin: 0 auto;
+        background: var(--sr7-bg);
+        color: var(--sr7-text);
+        font-family: var(--font-sharp-sans-medium);
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .sr7-root *,
+    .sr7-root *::before,
+    .sr7-root *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    .sr7-root button,
+    .sr7-root input {
+        font: inherit;
+        color: inherit;
+    }
+
+    .sr7-root button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .sr7-root button:disabled {
+        cursor: not-allowed;
+    }
+
+    .sr7-root a {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .sr7-noscript {
+        padding: 2rem 1.25rem;
+        text-align: center;
+        color: var(--sr7-text);
+    }
+
+    .sr7-screen {
+        flex: 1;
+        padding: 20px 20px 28px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sr7-display {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 0.98;
+        letter-spacing: -0.005em;
+    }
+
+    h1.sr7-display {
+        font-size: clamp(28px, 9.3vw, 44px);
+        margin: 26px 0 6px;
+    }
+
+    .sr7-root h2 {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    .sr7-muted {
+        color: var(--sr7-muted);
+    }
+
+    .sr7-dim {
+        color: var(--sr7-dim);
+    }
+
+    .sr7-mint {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-pink {
+        color: var(--sr7-pink);
+    }
+
+    .sr7-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .sr7-section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 28px 0 14px;
+    }
+
+    .sr7-section-head small {
+        color: var(--sr7-muted);
+        font-size: 15px;
+    }
+
+    /* ---------- top bar ---------- */
+    .sr7-topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 36px;
+    }
+
+    .sr7-topbar .sr7-ctx {
+        flex: 1;
+        color: var(--sr7-muted);
+        font-weight: 600;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sr7-topbar .sr7-step {
+        color: var(--sr7-muted);
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .sr7-back {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--sr7-card);
+        display: grid;
+        place-items: center;
+        flex: none;
+    }
+
+    .sr7-back:active {
+        transform: scale(0.95);
+    }
+
+    .sr7-logo {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        font-size: 22px;
+        flex: 1;
+    }
+
+    .sr7-logo em {
+        font-family: var(--font-sharp-sans-bold-italic);
+        font-style: italic;
+        font-weight: 700;
+        color: var(--sr7-mint);
+        text-transform: none;
+        font-size: 22px;
+    }
+
+    .sr7-timer {
+        color: var(--sr7-pink);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sr7-timer .sr7-ts {
+        display: none;
+    }
+
+    @media (max-width: 400px) {
+        .sr7-topbar .sr7-sn {
+            display: none;
+        }
+
+        .sr7-timer .sr7-tl {
+            display: none;
+        }
+
+        .sr7-timer .sr7-ts {
+            display: inline;
+        }
+    }
+
+    .sr7-timer.sr7-low {
+        animation: sr7-pulse 1s infinite;
+    }
+
+    @keyframes sr7-pulse {
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    .sr7-progress {
+        height: 4px;
+        border-radius: 4px;
+        background: var(--sr7-line);
+        margin-top: 18px;
+        overflow: hidden;
+    }
+
+    .sr7-progress i {
+        display: block;
+        height: 100%;
+        background: var(--sr7-mint);
+        border-radius: 4px;
+        transition: width 0.4s ease;
+    }
+
+    /* ---------- chips / horarios ---------- */
+    .sr7-grid6 {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+    }
+
+    .sr7-grid4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .sr7-chip {
+        height: 44px;
+        border-radius: 12px;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        font-weight: 700;
+        font-size: 16px;
+        transition:
+            background 0.15s,
+            transform 0.1s;
+    }
+
+    .sr7-chip:active:not(:disabled) {
+        transform: scale(0.96);
+    }
+
+    .sr7-chip.sr7-on {
+        background: var(--sr7-mint);
+        border-color: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-chip:disabled {
+        background: transparent;
+        color: var(--sr7-dim);
+        text-decoration: line-through;
+        opacity: 0.7;
+    }
+
+    .sr7-chip.sr7-wide {
+        grid-column: 1 / -1;
+    }
+
+    /* ---------- experiencias ---------- */
+    .sr7-exp {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+        text-align: left;
+        padding: 18px 16px;
+        border-radius: 20px;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        margin-bottom: 12px;
+        transition:
+            border-color 0.15s,
+            background 0.15s;
+    }
+
+    .sr7-exp.sr7-on {
+        border: 2px solid var(--sr7-mint);
+        background: var(--sr7-card2);
+        padding: 17px 15px;
+    }
+
+    .sr7-exp:disabled {
+        opacity: 0.45;
+    }
+
+    .sr7-radio {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid var(--sr7-dim);
+        flex: none;
+        margin-top: 2px;
+        display: grid;
+        place-items: center;
+    }
+
+    .sr7-exp.sr7-on .sr7-radio {
+        border-color: var(--sr7-mint);
+        background: var(--sr7-mint);
+    }
+
+    .sr7-exp.sr7-on .sr7-radio::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--sr7-ink);
+    }
+
+    .sr7-exp .sr7-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sr7-exp .sr7-title {
+        font-weight: 800;
+        font-size: 17px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .sr7-exp .sr7-desc {
+        color: var(--sr7-muted);
+        font-size: 14.5px;
+        margin-top: 4px;
+        line-height: 1.35;
+    }
+
+    .sr7-exp .sr7-warn {
+        color: var(--sr7-pink);
+        font-size: 13px;
+        margin-top: 6px;
+        font-weight: 600;
+    }
+
+    .sr7-price {
+        text-align: right;
+        flex: none;
+    }
+
+    .sr7-price .sr7-from,
+    .sr7-price .sr7-per {
+        color: var(--sr7-muted);
+        font-size: 13px;
+    }
+
+    .sr7-price .sr7-amt {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        color: var(--sr7-mint);
+        font-size: 21px;
+        line-height: 1.1;
+    }
+
+    .sr7-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        padding: 4px 8px;
+        border-radius: 6px;
+        text-transform: uppercase;
+    }
+
+    .sr7-badge-pink {
+        background: var(--sr7-pink);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-badge-mint {
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    /* ---------- calendario ---------- */
+    .sr7-cal {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 24px;
+        padding: 18px 0 12px;
+        margin-top: 22px;
+        overflow: hidden;
+    }
+
+    .sr7-cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+    }
+
+    .sr7-cal-title {
+        text-align: center;
+    }
+
+    .sr7-cal-title small {
+        display: block;
+        color: var(--sr7-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .sr7-cal-title b {
+        display: block;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    .sr7-days {
+        position: relative;
+        display: flex;
+        gap: 2px;
+        overflow-x: auto;
+        padding: 26px 18px 4px;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .sr7-days::-webkit-scrollbar {
+        display: none;
+    }
+
+    .sr7-days.sr7-dragging {
+        cursor: grabbing;
+        scroll-snap-type: none;
+    }
+
+    .sr7-day {
+        position: relative;
+        flex: none;
+        width: 52px;
+        height: 80px;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        scroll-snap-align: center;
+        transition: background 0.15s;
+    }
+
+    .sr7-day span {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sr7-muted);
+    }
+
+    .sr7-day b {
+        font-size: 22px;
+        font-weight: 600;
+    }
+
+    .sr7-day.sr7-on {
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-day.sr7-on span {
+        color: var(--sr7-ink);
+    }
+
+    .sr7-day:disabled {
+        color: var(--sr7-dim);
+    }
+
+    .sr7-day:disabled span {
+        color: var(--sr7-dim);
+        opacity: 0.8;
+    }
+
+    .sr7-day:disabled b {
+        font-weight: 500;
+        opacity: 0.7;
+    }
+
+    .sr7-day.sr7-closed b {
+        text-decoration: line-through;
+        text-decoration-thickness: 1.5px;
+    }
+
+    .sr7-day .sr7-mon {
+        position: absolute;
+        top: -17px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--sr7-mint);
+    }
+
+    .sr7-cal-foot {
+        color: var(--sr7-dim);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 6px;
+    }
+
+    .sr7-tarifa {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin: 26px 0 12px;
+    }
+
+    .sr7-tarifa h3 {
+        font-size: 18px;
+        font-weight: 800;
+    }
+
+    .sr7-tarifa p {
+        color: var(--sr7-muted);
+        font-size: 14px;
+        margin-top: 2px;
+    }
+
+    .sr7-note {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        background: var(--sr7-card);
+        border-radius: 16px;
+        padding: 14px 16px;
+        color: var(--sr7-muted);
+        font-size: 14.5px;
+        line-height: 1.4;
+        margin-top: 24px;
+    }
+
+    .sr7-note svg {
+        color: var(--sr7-pink);
+        flex: none;
+        margin-top: 1px;
+    }
+
+    .sr7-empty {
+        background: var(--sr7-card);
+        border: 1px dashed var(--sr7-line2);
+        border-radius: 16px;
+        padding: 22px 18px;
+        text-align: center;
+        color: var(--sr7-muted);
+        margin-top: 24px;
+        line-height: 1.45;
+    }
+
+    .sr7-loading {
+        background: var(--sr7-card);
+        border: 1px dashed var(--sr7-line2);
+        border-radius: 16px;
+        padding: 22px 18px;
+        text-align: center;
+        color: var(--sr7-muted);
+        margin-top: 24px;
+    }
+
+    /* ---------- extras ---------- */
+    .sr7-pass {
+        border: 2px solid var(--sr7-mint);
+        border-radius: 20px;
+        background: var(--sr7-card2);
+        padding: 18px 16px 16px;
+        margin-top: 4px;
+    }
+
+    .sr7-pass .sr7-desc {
+        color: var(--sr7-muted);
+        font-size: 14.5px;
+        line-height: 1.4;
+        margin-top: 6px;
+    }
+
+    .sr7-stepper-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--sr7-card);
+        border-radius: 14px;
+        padding: 12px 12px 12px 16px;
+        margin-top: 14px;
+    }
+
+    .sr7-stepper-box p {
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.3;
+    }
+
+    .sr7-stepper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sr7-stepper button {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        border: 1px solid var(--sr7-line2);
+        background: var(--sr7-bg);
+        display: grid;
+        place-items: center;
+    }
+
+    .sr7-stepper button:disabled {
+        opacity: 0.35;
+    }
+
+    .sr7-stepper output {
+        min-width: 22px;
+        text-align: center;
+        font-weight: 800;
+        font-size: 18px;
+    }
+
+    .sr7-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px;
+        border-radius: 18px;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        margin-bottom: 10px;
+        transition: border-color 0.15s;
+    }
+
+    .sr7-item.sr7-on {
+        border-color: var(--sr7-mint);
+    }
+
+    .sr7-item .sr7-ico {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: var(--sr7-tile);
+        display: grid;
+        place-items: center;
+        color: var(--sr7-pink);
+        flex: none;
+    }
+
+    .sr7-item .sr7-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sr7-item .sr7-name {
+        font-weight: 800;
+        font-size: 16px;
+    }
+
+    .sr7-item .sr7-sub {
+        color: var(--sr7-muted);
+        font-size: 14px;
+    }
+
+    .sr7-item .sr7-p {
+        color: var(--sr7-mint);
+        font-weight: 800;
+        font-size: 15px;
+        margin-top: 2px;
+    }
+
+    .sr7-btn-out {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid var(--sr7-muted);
+        font-weight: 800;
+        font-size: 15px;
+        flex: none;
+    }
+
+    .sr7-btn-out.sr7-on {
+        border-color: var(--sr7-mint);
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-group-note {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+        background: var(--sr7-card2);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 14.5px;
+        color: var(--sr7-muted);
+    }
+
+    .sr7-group-note a {
+        color: var(--sr7-mint);
+        font-weight: 800;
+        white-space: nowrap;
+        text-underline-offset: 3px;
+    }
+
+    .sr7-exp .sr7-est {
+        display: block;
+        color: var(--sr7-text);
+        font-size: 12.5px;
+        font-weight: 700;
+        margin-top: 6px;
+    }
+
+    .sr7-field .sr7-hint {
+        color: var(--sr7-muted);
+        font-size: 12.5px;
+        margin-top: 5px;
+    }
+
+    .sr7-field.sr7-err .sr7-hint {
+        display: none;
+    }
+
+    .sr7-min-help {
+        display: block;
+        color: var(--sr7-pink);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* ---------- barra inferior ---------- */
+    .sr7-bar {
+        position: sticky;
+        bottom: 0;
+        background: var(--sr7-bg);
+        border-top: 1px solid var(--sr7-line);
+        padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        z-index: 5;
+    }
+
+    .sr7-bar .sr7-sum {
+        min-width: 0;
+    }
+
+    .sr7-bar .sr7-sum small {
+        display: block;
+        color: var(--sr7-muted);
+        font-size: 13.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sr7-bar .sr7-sum b {
+        font-size: clamp(15px, 4.4vw, 18px);
+        font-weight: 800;
+        display: block;
+    }
+
+    .sr7-btn {
+        height: 52px;
+        padding: 0 22px;
+        border-radius: 16px;
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+        font-weight: 800;
+        font-size: 17px;
+        flex: none;
+        transition:
+            transform 0.1s,
+            opacity 0.15s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .sr7-btn:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+
+    .sr7-btn:disabled {
+        opacity: 0.35;
+    }
+
+    .sr7-btn.sr7-block {
+        width: 100%;
+    }
+
+    .sr7-bar-col {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .sr7-bar-col p {
+        text-align: center;
+        color: var(--sr7-dim);
+        font-size: 12.5px;
+    }
+
+    /* ---------- pago ---------- */
+    .sr7-summary {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 20px;
+        padding: 18px 16px;
+        margin-top: 20px;
+    }
+
+    .sr7-summary .sr7-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .sr7-summary .sr7-head .sr7-display {
+        font-size: 16px;
+        white-space: nowrap;
+    }
+
+    .sr7-summary .sr7-head span {
+        color: var(--sr7-muted);
+        font-size: 13px;
+        text-align: right;
+    }
+
+    .sr7-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        font-size: 15px;
+        color: var(--sr7-muted);
+    }
+
+    .sr7-line.sr7-disc span:last-child {
+        color: var(--sr7-pink);
+    }
+
+    .sr7-total {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--sr7-line2);
+        margin-top: 8px;
+        padding-top: 12px;
+        font-weight: 800;
+        font-size: 19px;
+    }
+
+    .sr7-total span:last-child {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-root form h2 {
+        margin: 26px 0 10px;
+    }
+
+    .sr7-field {
+        margin-top: 12px;
+    }
+
+    .sr7-field label {
+        display: block;
+        font-weight: 700;
+        font-size: 15px;
+        margin-bottom: 7px;
+    }
+
+    .sr7-field label i {
+        font-style: normal;
+        color: var(--sr7-muted);
+        font-weight: 500;
+    }
+
+    .sr7-field input {
+        width: 100%;
+        height: 50px;
+        border-radius: 14px;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line2);
+        padding: 0 15px;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.15s;
+    }
+
+    .sr7-field input::placeholder {
+        color: var(--sr7-dim);
+    }
+
+    .sr7-field input:focus {
+        border-color: var(--sr7-mint);
+    }
+
+    .sr7-field.sr7-err input {
+        border-color: var(--sr7-pink);
+    }
+
+    .sr7-field .sr7-msg {
+        display: none;
+        color: var(--sr7-pink);
+        font-size: 12.5px;
+        margin-top: 5px;
+        font-weight: 600;
+    }
+
+    .sr7-field.sr7-err .sr7-msg {
+        display: block;
+    }
+
+    .sr7-two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .sr7-policy {
+        background: var(--sr7-card2);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 14.5px;
+        line-height: 1.4;
+        margin-top: 18px;
+        color: var(--sr7-muted);
+    }
+
+    .sr7-policy b {
+        color: var(--sr7-text);
+    }
+
+    .sr7-policy a {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-check {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-top: 12px;
+        font-size: 14.5px;
+        line-height: 1.35;
+        color: var(--sr7-muted);
+        cursor: pointer;
+    }
+
+    .sr7-check input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .sr7-check .sr7-box {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        border: 2px solid var(--sr7-dim);
+        background: var(--sr7-text);
+        flex: none;
+        display: grid;
+        place-items: center;
+        color: var(--sr7-ink);
+    }
+
+    .sr7-check .sr7-box svg {
+        opacity: 0;
+    }
+
+    .sr7-check input:checked + .sr7-box {
+        background: var(--sr7-mint);
+        border-color: var(--sr7-mint);
+    }
+
+    .sr7-check input:checked + .sr7-box svg {
+        opacity: 1;
+    }
+
+    .sr7-check.sr7-err .sr7-box {
+        border-color: var(--sr7-pink);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--sr7-pink) 25%, transparent);
+    }
+
+    .sr7-check input:focus-visible + .sr7-box {
+        outline: 2px solid var(--sr7-mint);
+        outline-offset: 2px;
+    }
+
+    .sr7-pay-methods {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .sr7-pm {
+        height: 48px;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 2px solid transparent;
+        transition: box-shadow 0.15s;
+    }
+
+    .sr7-pm.sr7-light {
+        background: var(--sr7-text);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-pm.sr7-dark {
+        background: var(--sr7-card);
+        border-color: var(--sr7-line2);
+    }
+
+    .sr7-pm.sr7-on {
+        box-shadow: 0 0 0 3px var(--sr7-mint);
+    }
+
+    .sr7-pm-err {
+        color: var(--sr7-pink);
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-top: 6px;
+        display: none;
+    }
+
+    .sr7-pm-err.sr7-show {
+        display: block;
+    }
+
+    .sr7-form-error {
+        background: var(--sr7-card2);
+        border: 1px solid var(--sr7-pink);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-top: 16px;
+        color: var(--sr7-pink);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .sr7-spin {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2.5px solid color-mix(in srgb, var(--sr7-ink) 25%, transparent);
+        border-top-color: var(--sr7-ink);
+        animation: sr7-spin 0.7s linear infinite;
+    }
+
+    @keyframes sr7-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* ---------- confirmación ---------- */
+    .sr7-hero {
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+        padding: 36px 20px 96px;
+    }
+
+    .sr7-hero .sr7-ok {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--sr7-ink);
+        color: var(--sr7-mint);
+        display: grid;
+        place-items: center;
+        animation: sr7-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
+
+    @keyframes sr7-pop {
+        from {
+            transform: scale(0.3);
+            opacity: 0;
+        }
+    }
+
+    .sr7-hero h1 {
+        font-size: clamp(32px, 10vw, 42px);
+        margin: 18px 0 12px;
+    }
+
+    .sr7-hero p {
+        font-size: 15.5px;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+
+    .sr7-ticket {
+        margin: -72px 20px 0;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line2);
+        border-radius: 24px;
+        position: relative;
+    }
+
+    .sr7-ticket .sr7-ticket-top {
+        padding: 20px 18px 16px;
+    }
+
+    .sr7-ticket .sr7-ticket-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px 14px;
+        margin-top: 16px;
+    }
+
+    .sr7-ticket .sr7-ticket-grid small {
+        display: block;
+        color: var(--sr7-muted);
+        font-size: 13px;
+        margin-bottom: 3px;
+    }
+
+    .sr7-ticket .sr7-ticket-grid b {
+        font-weight: 800;
+        font-size: 16px;
+        line-height: 1.25;
+    }
+
+    .sr7-ticket .sr7-ticket-bottom {
+        border-top: 2px dashed var(--sr7-line2);
+        padding: 16px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sr7-ticket .sr7-code {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: 0.04em;
+    }
+
+    .sr7-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 18px 20px 0;
+    }
+
+    .sr7-act {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 16px;
+        padding: 14px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 13.5px;
+        text-decoration: none;
+        color: var(--sr7-text);
+    }
+
+    .sr7-act svg {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-act:active {
+        transform: scale(0.97);
+    }
+
+    .sr7-tips {
+        padding: 0 20px;
+    }
+
+    .sr7-tips h2 {
+        margin: 26px 0 12px;
+        font-size: 18px;
+    }
+
+    .sr7-tips li {
+        display: flex;
+        gap: 12px;
+        list-style: none;
+        margin-bottom: 12px;
+        color: var(--sr7-muted);
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    .sr7-tips li span {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--sr7-card2);
+        color: var(--sr7-mint);
+        font-weight: 800;
+        font-size: 13px;
+        display: grid;
+        place-items: center;
+        flex: none;
+    }
+
+    .sr7-btn-ghost {
+        display: block;
+        margin: 20px 20px calc(28px + env(safe-area-inset-bottom));
+        height: 52px;
+        border-radius: 16px;
+        border: 1px solid var(--sr7-line2);
+        font-weight: 800;
+        font-size: 17px;
+        width: calc(100% - 40px);
+    }
+
+    /* ---------- modal + toast ---------- */
+    .sr7-overlay {
+        position: fixed;
+        inset: 0;
+        background: var(--sr7-overlay);
+        display: grid;
+        place-items: end center;
+        z-index: 20;
+        animation: sr7-fade 0.2s;
+    }
+
+    @keyframes sr7-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    .sr7-sheet {
+        width: 100%;
+        max-width: 440px;
+        background: var(--sr7-card);
+        border-radius: 24px 24px 0 0;
+        padding: 26px 20px calc(24px + env(safe-area-inset-bottom));
+        animation: sr7-up 0.25s ease;
+    }
+
+    @keyframes sr7-up {
+        from {
+            transform: translateY(40px);
+        }
+    }
+
+    .sr7-sheet h3 {
+        font-size: 20px;
+        font-weight: 800;
+        margin: 12px 0 6px;
+    }
+
+    .sr7-sheet p {
+        color: var(--sr7-muted);
+        line-height: 1.45;
+        margin-bottom: 20px;
+    }
+
+    .sr7-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 110px;
+        transform: translateX(-50%);
+        background: var(--sr7-text);
+        color: var(--sr7-ink);
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        z-index: 30;
+        animation: sr7-fade 0.2s;
+        max-width: 90vw;
+    }
+
+    .sr7-fadein {
+        animation: sr7-slide 0.28s ease;
+    }
+
+    @keyframes sr7-slide {
+        from {
+            opacity: 0;
+            transform: translateX(14px);
+        }
+    }
+
+    .sr7-fadein.sr7-backward {
+        animation-name: sr7-slideb;
+    }
+
+    @keyframes sr7-slideb {
+        from {
+            opacity: 0;
+            transform: translateX(-14px);
+        }
+    }
+
+    .sr7-exp .sr7-title .sr7-paren {
+        font-weight: 500;
+        font-size: 14.5px;
+        color: var(--sr7-muted);
+        margin-left: -2px;
+    }
+
+    .sr7-players-box {
+        margin-top: 0;
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+    }
+
+    .sr7-demo-flag {
+        display: inline-block;
+        background: var(--sr7-pink);
+        color: var(--sr7-ink);
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 4px 8px;
+        border-radius: 6px;
+    }
+
+    /* ============ TABLET (600–1023px) ============ */
+    @media (min-width: 600px) and (max-width: 1023px) {
+        .sr7-root {
+            max-width: 720px;
+            box-shadow: none;
+        }
+
+        .sr7-screen {
+            padding: 28px 32px 36px;
+        }
+
+        .sr7-bar {
+            padding-left: 32px;
+            padding-right: 32px;
+        }
+
+        h1.sr7-display {
+            font-size: 48px;
+        }
+
+        .sr7-exp-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .sr7-exp-list .sr7-exp {
+            margin: 0;
+            height: 100%;
+        }
+
+        .sr7-grid4 {
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        .sr7-food-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .sr7-food-list .sr7-item {
+            margin: 0;
+            flex-wrap: wrap;
+        }
+
+        .sr7-food-list .sr7-item .sr7-body {
+            min-width: 120px;
+        }
+
+        .sr7-bar-col {
+            flex-direction: row;
+            align-items: center;
+        }
+
+        .sr7-bar-col .sr7-btn {
+            flex: 1;
+        }
+
+        .sr7-bar-col p {
+            text-align: left;
+            max-width: 240px;
+        }
+
+        .sr7-hero {
+            padding: 44px 32px 100px;
+        }
+
+        .sr7-ticket {
+            margin: -72px 32px 0;
+        }
+
+        .sr7-actions {
+            margin: 18px 32px 0;
+        }
+
+        .sr7-tips {
+            padding: 0 32px;
+        }
+
+        .sr7-btn-ghost {
+            margin: 24px 32px calc(32px + env(safe-area-inset-bottom));
+            width: calc(100% - 64px);
+        }
+
+        .sr7-sheet {
+            border-radius: 24px;
+            margin-bottom: 24px;
+        }
+
+        .sr7-overlay {
+            place-items: center;
+        }
+
+        .sr7-toast {
+            bottom: 130px;
+        }
+    }
+
+    /* ============ DESKTOP ============ */
+    @media (min-width: 1024px) {
+        .sr7-root {
+            max-width: none;
+            box-shadow: none;
+        }
+
+        .sr7-overlay {
+            place-items: center;
+        }
+
+        .sr7-sheet {
+            border-radius: 24px;
+            max-width: 460px;
+        }
+
+        .sr7-toast {
+            bottom: 40px;
+        }
+    }
+
+    @media (hover: hover) {
+        .sr7-chip:hover:not(:disabled):not(.sr7-on),
+        .sr7-cal-nav:hover:not(:disabled) {
+            border-color: var(--sr7-mint);
+        }
+
+        .sr7-day:hover:not(:disabled):not(.sr7-on) {
+            background: var(--sr7-card2);
+        }
+
+        .sr7-exp:hover:not(:disabled):not(.sr7-on) {
+            border-color: var(--sr7-line2);
+        }
+
+        .sr7-btn-out:hover:not(.sr7-on) {
+            border-color: var(--sr7-mint);
+            color: var(--sr7-mint);
+        }
+
+        .sr7-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+    }
+
+    .sr7-promo-bar {
+        text-align: center;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 12px 20px;
+    }
+
+    .sr7-promo-bar a {
+        color: var(--sr7-pink);
+        font-weight: 800;
+        text-underline-offset: 3px;
+    }
+
+    .sr7-d-nav {
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    .sr7-d-nav-in {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 18px 64px;
+        display: flex;
+        align-items: center;
+        gap: 44px;
+    }
+
+    .sr7-d-nav .sr7-logo {
+        flex: none;
+        font-size: 28px;
+        color: var(--sr7-ink);
+    }
+
+    .sr7-d-nav .sr7-logo em {
+        color: var(--sr7-ink);
+        font-size: 28px;
+    }
+
+    .sr7-d-nav nav {
+        display: flex;
+        gap: 36px;
+        flex: 1;
+    }
+
+    .sr7-d-nav nav a {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--sr7-ink);
+        text-decoration: none;
+    }
+
+    .sr7-d-nav nav a:hover {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+        text-decoration-thickness: 2px;
+    }
+
+    .sr7-d-cta {
+        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: var(--sr7-pink);
+        color: var(--sr7-ink);
+        padding: 14px 30px;
+        border: 2px solid var(--sr7-ink);
+        box-shadow: 5px 5px 0 var(--sr7-ink);
+        transition:
+            transform 0.1s,
+            box-shadow 0.1s;
+    }
+
+    .sr7-d-cta:hover {
+        transform: translate(-1px, -1px);
+        box-shadow: 6px 6px 0 var(--sr7-ink);
+    }
+
+    .sr7-d-cta:active {
+        transform: translate(3px, 3px);
+        box-shadow: 2px 2px 0 var(--sr7-ink);
+    }
+
+    .sr7-d-wrap {
+        max-width: 1600px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 52px 64px 96px;
+    }
+
+    .sr7-d-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    .sr7-d-title h1.sr7-display {
+        font-size: clamp(48px, 4.6vw, 68px);
+        margin: 0 0 10px;
+    }
+
+    .sr7-d-title p {
+        font-size: 18px;
+    }
+
+    .sr7-d-steps {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-weight: 700;
+        font-size: 15px;
+        white-space: nowrap;
+        padding-bottom: 6px;
+    }
+
+    .sr7-d-steps span {
+        transition: color 0.2s;
+    }
+
+    .sr7-d-steps span.sr7-on {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-d-steps i {
+        font-style: normal;
+        color: var(--sr7-muted);
+    }
+
+    .sr7-d-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        gap: 44px;
+        align-items: start;
+    }
+
+    .sr7-d-sec {
+        margin-bottom: 52px;
+    }
+
+    .sr7-d-sec-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+    }
+
+    .sr7-d-sec-head h2 {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 24px;
+    }
+
+    .sr7-d-sec-head small {
+        color: var(--sr7-muted);
+        font-size: 15px;
+    }
+
+    .sr7-num {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        font-weight: 800;
+        flex: none;
+    }
+
+    .sr7-d-sec .sr7-players-box {
+        padding: 16px 16px 16px 22px;
+    }
+
+    .sr7-d-sec .sr7-players-box p {
+        font-size: 17px;
+    }
+
+    .sr7-d-sec .sr7-exp-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .sr7-d-sec .sr7-exp-list .sr7-exp {
+        margin: 0;
+        height: 100%;
+    }
+
+    .sr7-d-help {
+        font-weight: 800;
+        font-size: 15px;
+        color: var(--sr7-ink);
+        text-underline-offset: 4px;
+    }
+
+    .sr7-d-sec .sr7-cal {
+        margin-top: 0;
+    }
+
+    .sr7-d-sec .sr7-days {
+        gap: 6px;
+        padding-left: 22px;
+        padding-right: 22px;
+    }
+
+    .sr7-d-sec .sr7-day {
+        width: 64px;
+        height: 84px;
+    }
+
+    .sr7-d-sec .sr7-cal-head {
+        padding: 0 22px;
+    }
+
+    .sr7-d-slots {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .sr7-slot-card {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 20px;
+        padding: 2px 18px 18px;
+    }
+
+    .sr7-slot-card .sr7-tarifa {
+        margin: 16px 0 14px;
+    }
+
+    .sr7-d-slots .sr7-empty,
+    .sr7-d-slots .sr7-loading {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+
+    .sr7-d-pass {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 16px;
+        padding: 20px 22px;
+    }
+
+    .sr7-d-pass-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .sr7-d-pass-title h3 {
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .sr7-d-pass-title b {
+        font-weight: 800;
+        font-size: 17px;
+    }
+
+    .sr7-d-pass-ctl {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-weight: 700;
+        flex: none;
+    }
+
+    .sr7-d-food {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 16px;
+    }
+
+    .sr7-fcard {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 20px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        transition: border-color 0.15s;
+    }
+
+    .sr7-fcard.sr7-on {
+        border-color: var(--sr7-mint);
+    }
+
+    .sr7-fimg {
+        height: 110px;
+        border-radius: 14px;
+        background: var(--sr7-tile);
+        display: grid;
+        place-items: center;
+        color: var(--sr7-pink);
+        margin-bottom: 14px;
+    }
+
+    .sr7-fcard .sr7-name {
+        font-weight: 800;
+        font-size: 17px;
+    }
+
+    .sr7-fcard .sr7-sub {
+        color: var(--sr7-muted);
+        font-size: 14px;
+        margin-top: 2px;
+    }
+
+    .sr7-fcard .sr7-p {
+        color: var(--sr7-mint);
+        font-weight: 800;
+        margin: 4px 0 14px;
+    }
+
+    .sr7-btn-out.sr7-wide {
+        width: 100%;
+        margin-top: auto;
+        text-align: left;
+        height: 44px;
+    }
+
+    .sr7-fqty {
+        margin-top: auto;
+    }
+
+    .sr7-fqty .sr7-stepper {
+        justify-content: space-between;
+    }
+
+    .sr7-fqty .sr7-stepper button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .sr7-d-aside {
+        position: sticky;
+        top: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .sr7-d-res {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 24px;
+        overflow: hidden;
+    }
+
+    .sr7-d-res-head {
+        background: var(--sr7-mint);
+        color: var(--sr7-ink);
+        padding: 20px 26px;
+    }
+
+    .sr7-d-res-head .sr7-display {
+        font-size: 22px;
+    }
+
+    .sr7-d-res-body {
+        padding: 22px 26px 20px;
+    }
+
+    .sr7-d-hold {
+        background: var(--sr7-bg);
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-bottom: 18px;
+        font-weight: 600;
+        font-size: 14.5px;
+    }
+
+    .sr7-ticket-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--sr7-line2);
+    }
+
+    .sr7-ticket-grid small {
+        display: block;
+        color: var(--sr7-muted);
+        font-size: 13px;
+        margin-bottom: 3px;
+    }
+
+    .sr7-ticket-grid b {
+        font-weight: 800;
+        font-size: 16px;
+    }
+
+    .sr7-d-lines {
+        padding: 12px 0;
+    }
+
+    .sr7-d-lines .sr7-line {
+        font-size: 16px;
+        padding: 6px 0;
+        color: var(--sr7-text);
+    }
+
+    .sr7-d-res .sr7-total {
+        align-items: center;
+        margin: 0 0 18px;
+        font-size: 20px;
+    }
+
+    .sr7-d-res .sr7-total .sr7-display {
+        font-size: 30px;
+        color: var(--sr7-mint);
+    }
+
+    .sr7-d-res-foot {
+        text-align: center;
+        color: var(--sr7-dim);
+        font-size: 13px;
+        margin-top: 14px;
+    }
+
+    .sr7-d-info {
+        background: var(--sr7-card);
+        border-radius: 20px;
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .sr7-d-info > div {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    .sr7-d-info svg {
+        color: var(--sr7-pink);
+        flex: none;
+    }
+
+    .sr7-d-info span {
+        flex: 1;
+    }
+
+    .sr7-d-info a {
+        color: var(--sr7-mint);
+        flex: none;
+        max-width: 90px;
+        text-underline-offset: 3px;
+    }
+
+    .sr7-d-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--sr7-muted);
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    .sr7-d-back:hover {
+        color: var(--sr7-text);
+    }
+
+    .sr7-d-pay form {
+        background: var(--sr7-card);
+        border: 1px solid var(--sr7-line);
+        border-radius: 24px;
+        padding: 28px 32px 32px;
+        max-width: 780px;
+    }
+
+    .sr7-d-pay form h2:first-child {
+        margin-top: 0;
+    }
+
+    .sr7-d-pay .sr7-field input {
+        background: var(--sr7-bg);
+    }
+
+    .sr7-d-pay .sr7-policy {
+        background: var(--sr7-bg);
+    }
+
+    .sr7-d-pay .sr7-pay-methods {
+        max-width: 540px;
+    }
+
+    .sr7-d-confirm {
+        max-width: 620px;
+        width: calc(100% - 48px);
+        margin: 56px auto 80px;
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid var(--sr7-line);
+    }
+
+    .sr7-d-confirm .sr7-hero {
+        padding: 44px 36px 100px;
+    }
+
+    .sr7-d-confirm .sr7-ticket {
+        margin: -72px 36px 0;
+    }
+
+    .sr7-d-confirm .sr7-actions {
+        margin: 18px 36px 0;
+    }
+
+    .sr7-d-confirm .sr7-tips {
+        padding: 0 36px;
+    }
+
+    .sr7-d-confirm .sr7-btn-ghost {
+        margin: 24px 36px 36px;
+        width: calc(100% - 72px);
+    }
+
+    @media (max-width: 1279px) {
+        .sr7-d-grid {
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 28px;
+        }
+
+        .sr7-d-sec .sr7-exp-list {
+            grid-template-columns: 1fr;
+        }
+
+        .sr7-d-wrap,
+        .sr7-d-nav-in {
+            padding-left: 40px;
+            padding-right: 40px;
+        }
+
+        .sr7-d-nav-in {
+            gap: 28px;
+        }
+
+        .sr7-d-nav nav {
+            gap: 22px;
+        }
+
+        .sr7-d-pass {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .sr7-d-pass-ctl {
+            justify-content: space-between;
+        }
+    }
+</style>
+
+<script>
+    import {
+        buildBookingPayload,
+        buildDummyAvailability,
+        buildDummyExperiences,
+        buildDummyUpsells,
+        buildDummyVenue,
+        getAvailability,
+        getExperiences,
+        getUpgrades,
+        getUpgradeCategories,
+        getVenue,
+        getVenueGroupAvailability,
+        hasSevenRoomsCredentials,
+        listVenues,
+    } from "../../lib/sevenrooms-booking";
+    import type {
+        AvailabilityResult,
+        BookingPayload,
+        Experience,
+        TimeSlot,
+        Upsell,
+        Venue,
+    } from "../../lib/sevenrooms-booking";
+    import { resolverTag } from "../../utils/html-tag";
+
+    /* ================================================================
+       Constantes del prototipo (S7)
+       ================================================================ */
+    const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const MONTHS = [
+        "Enero",
+        "Febrero",
+        "Marzo",
+        "Abril",
+        "Mayo",
+        "Junio",
+        "Julio",
+        "Agosto",
+        "Septiembre",
+        "Octubre",
+        "Noviembre",
+        "Diciembre",
+    ];
+    const STEP_NAMES = ["Experiencia", "Horario", "Extras", "Pago"];
+    const HOLD_SECONDS = 600; // apartado de 10 min (H1)
+    const PLAYER_PASS_PRICE = 49; // precio del Player Pass (sin campo en el CMS)
+    const UPGRADE_DEMO_ID = "sr7-upgrade";
+
+    const ic = (path: string, size = 22, width = 2): string =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+
+    const I = {
+        back: '<path d="m15 18-6-6 6-6"/>',
+        next: '<path d="m9 18 6-6-6-6"/>',
+        undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+        share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" x2="15.4" y1="13.5" y2="17.5"/><line x1="15.4" x2="8.6" y1="6.5" y2="10.5"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        card: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+        burger:
+            '<path d="M4 10.5a8 6 0 0 1 16 0z"/><path d="M3.5 14h17"/><path d="M5 17.5h14l-1 2.5H6z"/>',
+        minus: '<path d="M5 12h14"/>',
+        plus: '<path d="M5 12h14M12 5v14"/>',
+    };
+
+    /* ================================================================
+       Utilidades
+       ================================================================ */
+    const esc = (value: unknown): string =>
+        String(value ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+                ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;",
+                })[c] ?? c,
+        );
+
+    const money = (n: number): string =>
+        (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("es-MX");
+
+    const pad2 = (n: number): string => String(n).padStart(2, "0");
+
+    const hhmm = (m: number): string => `${(Math.floor(m / 60) % 12) || 12}:${pad2(m % 60)}`;
+
+    const ampm = (m: number): string => (Math.floor(m / 60) >= 12 ? "pm" : "am");
+
+    const hm = (m: number): string => `${hhmm(m)} ${ampm(m)}`;
+
+    const range = (a: number, b: number, s: number): number[] => {
+        const out: number[] = [];
+        for (let x = a; x <= b; x += s) out.push(x);
+        return out;
+    };
+
+    const sameDay = (a: Date | null, b: Date | null): boolean =>
+        !!a &&
+        !!b &&
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate();
+
+    const dateKey = (d: Date): string =>
+        `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+    const parseKey = (key: string): Date => {
+        const [y, m, d] = key.split("-").map((n) => parseInt(n, 10));
+        const date = new Date(y || 1970, (m || 1) - 1, d || 1);
+        date.setHours(0, 0, 0, 0);
+        return date;
+    };
+
+    const isClosed = (d: Date): boolean => d.getDay() === 1;
+
+    const addDays = (d: Date, n: number): Date => {
+        const x = new Date(d);
+        x.setDate(x.getDate() + n);
+        return x;
+    };
+
+    const dateLabel = (d: Date | null): string =>
+        d ? `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}` : "Elige un día";
+
+    /* ================================================================
+       Tipos del cliente
+       ================================================================ */
+    interface Sr7Config {
+        venueId: string;
+        venueGroupId: string;
+        title: string;
+        titleTag: string;
+        subtitle: string;
+        subtitleTag: string;
+        showExperiences: boolean;
+        showExtras: boolean;
+        extraCategories: string[];
+        maxPlayers: number;
+        daysAhead: number;
+        minDuration: number;
+        policyText: string;
+        whatsapp: string;
+    }
+
+    interface Sr7Form {
+        name: string;
+        email: string;
+        phone: string;
+        bday: string;
+        policy: boolean;
+        adult: boolean;
+        promo: boolean;
+        method: string | null;
+    }
+
+    interface Sr7State {
+        step: number;
+        dir: "f" | "b";
+        players: number;
+        exp: string | null;
+        date: Date | null;
+        centerDay: boolean;
+        time: number | null;
+        slotId: string | null;
+        slotTime: string;
+        tarifa: string | null;
+        passes: number;
+        food: Record<string, number>;
+        form: Sr7Form;
+        touched: Record<string, boolean>;
+        holdEnd: number | null;
+        paying: boolean;
+        code: string | null;
+        paylink: string;
+        expired: boolean;
+        demo: boolean;
+        error: string;
+    }
+
+    interface ExtraItem {
+        id: string;
+        name: string;
+        sub: string;
+        price: number;
+        mode: "toggle" | "qty";
+        max: number;
+    }
+
+    interface Sr7Ctx {
+        root: HTMLElement;
+        app: HTMLElement;
+        cfg: Sr7Config;
+        S: Sr7State;
+        venue: Venue | null;
+        experiences: Experience[];
+        availability: AvailabilityResult | null;
+        upsells: Upsell[];
+        loadingSlots: boolean;
+        loadingExtras: boolean;
+        availKey: string;
+        extrasKey: string;
+        storeKey: string;
+        uid: number;
+        live: HTMLElement;
+        lastAnnounced: string;
+    }
+
+    const initialState = (): Sr7State => ({
+        step: 1,
+        dir: "f",
+        players: 4,
+        exp: null,
+        date: null,
+        centerDay: true,
+        time: null,
+        slotId: null,
+        slotTime: "",
+        tarifa: null,
+        passes: 0,
+        food: {},
+        form: {
+            name: "",
+            email: "",
+            phone: "",
+            bday: "",
+            policy: false,
+            adult: false,
+            promo: false,
+            method: null,
+        },
+        touched: {},
+        holdEnd: null,
+        paying: false,
+        code: null,
+        paylink: "",
+        expired: false,
+        demo: false,
+        error: "",
+    });
+
+    /* ================================================================
+       Selectores de estado
+       ================================================================ */
+    const currentExp = (ctx: Sr7Ctx): Experience | null => {
+        if (!ctx.experiences.length) return null;
+        return ctx.experiences.find((e) => e.id === ctx.S.exp) ?? ctx.experiences[0];
+    };
+
+    const currentSlot = (ctx: Sr7Ctx): TimeSlot | null => {
+        if (!ctx.availability || !ctx.S.slotId) return null;
+        return ctx.availability.slots.find((s) => s.accessPersistentId === ctx.S.slotId) ?? null;
+    };
+
+    const expName = (ctx: Sr7Ctx): string => currentExp(ctx)?.name ?? "Reserva";
+
+    /** ¿La experiencia pide un mínimo de jugadores? */
+    const expInvalid = (ctx: Sr7Ctx): boolean => {
+        const e = currentExp(ctx);
+        return !!(e && e.minPartySize > 0 && ctx.S.players < e.minPartySize);
+    };
+
+    const minMsg = (ctx: Sr7Ctx): string => {
+        const e = currentExp(ctx);
+        return `${e?.name ?? "Esta experiencia"} requiere mínimo ${e?.minPartySize ?? 0} jugadores. Suma jugadores o elige otra experiencia.`;
+    };
+
+    /** La experiencia opera sólo en algunos días (H8). */
+    const dayOk = (ctx: Sr7Ctx, d: Date): boolean => {
+        const e = currentExp(ctx);
+        if (!e || !e.days || !e.days.length) return true;
+        return e.days.includes(d.getDay());
+    };
+
+    const windowDays = (ctx: Sr7Ctx): Date[] => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return range(0, ctx.cfg.daysAhead - 1, 1).map((i) => addDays(today, i));
+    };
+
+    const firstOpenDay = (ctx: Sr7Ctx): Date | null => {
+        const open = windowDays(ctx).filter((d) => !isClosed(d));
+        return open.find((d) => dayOk(ctx, d)) ?? null;
+    };
+
+    const ensureDate = (ctx: Sr7Ctx): void => {
+        if (ctx.S.date) return;
+        ctx.S.date = firstOpenDay(ctx);
+        ctx.S.time = null;
+        ctx.S.slotId = null;
+        ctx.S.tarifa = null;
+        ctx.S.centerDay = true;
+    };
+
+    /* ================================================================
+       Extras y totales
+       ================================================================ */
+    const extrasList = (ctx: Sr7Ctx): ExtraItem[] => {
+        if (!ctx.cfg.showExtras) return [];
+        const out: ExtraItem[] = [];
+        const e = currentExp(ctx);
+        const isTriplete = !!e && e.name.toLowerCase().includes("triplete");
+        // "Mejora a Triplete" sólo existe en el modo demo (en la API real los
+        // extras vienen del catálogo de upgrades del venue).
+        if (ctx.S.demo && !isTriplete) {
+            out.push({
+                id: UPGRADE_DEMO_ID,
+                name: "Mejora a Triplete",
+                sub: "Platillo + bebida por jugador",
+                price: 150,
+                mode: "toggle",
+                max: ctx.S.players,
+            });
+        }
+        ctx.upsells.forEach((u: Upsell) => {
+            out.push({
+                id: u.id,
+                name: u.name,
+                sub: u.description,
+                price: u.price,
+                mode: "qty",
+                max: u.maxQuantity > 0 ? u.maxQuantity : 20,
+            });
+        });
+        return out;
+    };
+
+    const lines = (ctx: Sr7Ctx): Array<[string, number, string?]> => {
+        const out: Array<[string, number, string?]> = [];
+        const slot = currentSlot(ctx);
+        if (slot) {
+            out.push([`${expName(ctx)} × ${ctx.S.players}`, slot.cost * ctx.S.players]);
+        }
+        if (ctx.S.passes > 0) {
+            out.push([`Player Pass × ${ctx.S.passes}`, ctx.S.passes * PLAYER_PASS_PRICE]);
+        }
+        extrasList(ctx).forEach((item: ExtraItem) => {
+            const q = ctx.S.food[item.id] || 0;
+            if (q > 0) out.push([`${item.name} × ${q}`, item.price * q]);
+        });
+        return out;
+    };
+
+    const total = (ctx: Sr7Ctx): number =>
+        lines(ctx).reduce((acc, l) => acc + l[1], 0);
+
+    /* ================================================================
+       Datos (API real o generador dummy)
+       ================================================================ */
+    const loadAvailability = async (ctx: Sr7Ctx): Promise<void> => {
+        if (!ctx.S.date) return;
+        const key = `${dateKey(ctx.S.date)}|${ctx.S.players}`;
+        if (key === ctx.availKey) return;
+        ctx.availKey = key;
+        ctx.loadingSlots = true;
+        render(ctx);
+        const day = dateKey(ctx.S.date);
+        let result: AvailabilityResult;
+        if (ctx.S.demo) {
+            result = buildDummyAvailability(ctx.cfg.venueId, day, ctx.S.players);
+        } else {
+            result = await getAvailability(ctx.cfg.venueId, {
+                date: day,
+                partySize: ctx.S.players,
+            });
+            // Respaldo: si el venue no tiene horario, se intenta el grupo de venues.
+            if (!result.slots.length && ctx.cfg.venueGroupId) {
+                const group = await getVenueGroupAvailability(ctx.cfg.venueGroupId, {
+                    date: day,
+                    partySize: ctx.S.players,
+                });
+                if (group.slots.length) result = group;
+            }
+        }
+        if (ctx.cfg.minDuration > 0) {
+            result.slots = result.slots.filter((s) => s.duration >= ctx.cfg.minDuration);
+        }
+        // Si el slot elegido dejó de estar disponible se suelta la selección.
+        if (ctx.S.slotId && !result.slots.some((s) => s.accessPersistentId === ctx.S.slotId)) {
+            ctx.S.slotId = null;
+            ctx.S.time = null;
+            ctx.S.slotTime = "";
+            ctx.S.tarifa = null;
+        }
+        ctx.availability = result;
+        ctx.loadingSlots = false;
+        render(ctx);
+    };
+
+    const loadExtras = async (ctx: Sr7Ctx): Promise<void> => {
+        const key = String(ctx.S.players);
+        if (key === ctx.extrasKey) return;
+        ctx.extrasKey = key;
+        ctx.loadingExtras = true;
+        render(ctx);
+
+        let list: Upsell[] = [];
+        if (ctx.S.demo) {
+            list = buildDummyUpsells(
+                ctx.cfg.venueId,
+                ctx.S.date ? dateKey(ctx.S.date) : dateKey(new Date()),
+            );
+        } else {
+            const categories = ctx.cfg.extraCategories;
+            if (categories.length) {
+                for (const categoryId of categories) {
+                    const ups = await getUpgrades(ctx.cfg.venueId, categoryId, ctx.S.players);
+                    list = list.concat(ups);
+                }
+            } else {
+                const cats = await getUpgradeCategories(ctx.cfg.venueId);
+                for (const cat of cats) {
+                    const ups = await getUpgrades(ctx.cfg.venueId, cat.id, ctx.S.players);
+                    list = list.concat(ups);
+                }
+            }
+        }
+        ctx.upsells = list;
+        ctx.loadingExtras = false;
+        render(ctx);
+    };
+
+    /* ================================================================
+       Render
+       ================================================================ */
+    const isDesktop = (): boolean =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(min-width: 1024px)").matches;
+
+    const announce = (ctx: Sr7Ctx, message: string): void => {
+        if (!message || message === ctx.lastAnnounced) return;
+        ctx.lastAnnounced = message;
+        ctx.live.textContent = message;
+    };
+
+    /**
+     * El título del bloque (CMS) encabeza la primera pantalla; en los pasos
+     * siguientes se mantiene la copy del prototipo ("¿Cuándo juegan?",
+     * "Prepara tu reta", "Paga tu reta").
+     */
+    const titleHtml = (ctx: Sr7Ctx, fallback: string, useCms = true): string => {
+        const text = useCms && ctx.cfg.title ? ctx.cfg.title : fallback;
+        const tag = useCms ? resolverTag(ctx.cfg.titleTag, "h1") : "h1";
+        return `<${tag} class="sr7-display">${esc(text)}</${tag}>`;
+    };
+
+    const subtitleHtml = (ctx: Sr7Ctx, fallback: string, useCms = true): string => {
+        const text = useCms && ctx.cfg.subtitle ? ctx.cfg.subtitle : fallback;
+        const tag = useCms ? resolverTag(ctx.cfg.subtitleTag, "p") : "p";
+        return `<${tag} class="sr7-muted" style="font-size:16px">${esc(text)}</${tag}>`;
+    };
+
+    const topbar = (_ctx: Sr7Ctx, step: number, extra = ""): string => `
+      <div class="sr7-topbar">
+        <button class="sr7-back" data-act="back" aria-label="Regresar al paso anterior">${ic(I.back, 20, 2.5)}</button>
+        <div class="sr7-ctx">${extra}</div>
+        <div class="sr7-step">Paso ${step} de 4<span class="sr7-sn"> · ${STEP_NAMES[step - 1]}</span></div>
+      </div>
+      <div class="sr7-progress"><i style="width:${step * 25}%"></i></div>`;
+
+    const playersBox = (ctx: Sr7Ctx): string => `
+      <div class="sr7-stepper-box sr7-players-box">
+        <p>Jugadores<span class="sr7-muted" style="display:block;font-weight:500;font-size:13.5px">Contándote a ti</span></p>
+        ${stepper(ctx, "players", ctx.S.players, 1, ctx.cfg.maxPlayers, "un jugador")}
+      </div>
+      ${
+          ctx.S.players >= ctx.cfg.maxPlayers
+              ? `<div class="sr7-group-note" role="note"><span>¿Son más de ${ctx.cfg.maxPlayers}? Reserva como grupo o evento.</span><a href="#" data-act="grupos">Reservar grupo</a></div>`
+              : ""
+      }`;
+
+    const stepper = (
+        _ctx: Sr7Ctx,
+        act: string,
+        value: number,
+        min: number,
+        max: number,
+        what: string,
+        itemId = "",
+    ): string => `
+      <div class="sr7-stepper">
+        <button data-act="${act}" data-d="-1" data-id="${itemId}" ${value <= min ? "disabled" : ""} aria-label="Quitar ${what}">${ic(I.minus, 18, 2.5)}</button>
+        <output aria-live="polite">${value}</output>
+        <button data-act="${act}" data-d="1" data-id="${itemId}" ${value >= max ? "disabled" : ""} aria-label="Agregar ${what}">${ic(I.plus, 18, 2.5)}</button>
+      </div>`;
+
+    const expCards = (ctx: Sr7Ctx): string => {
+        const items = ctx.experiences;
+        if (!items.length) {
+            return `<div class="sr7-empty">No hay experiencias disponibles por ahora.</div>`;
+        }
+        return `<div class="sr7-exp-list">${items
+            .map((x: Experience) => {
+                const selected = ctx.S.exp === x.id;
+                const short = x.minPartySize > 0 && ctx.S.players < x.minPartySize;
+                const disabled = short && !selected;
+                const price = x.price || 0;
+                const est = price
+                    ? `≈ ${money(price * ctx.S.players)} en total para ${ctx.S.players}`
+                    : "El precio se calcula al elegir el horario";
+                return `<button class="sr7-exp ${selected ? "sr7-on" : ""}" data-act="exp" data-v="${esc(x.id)}" ${disabled ? "disabled" : ""} aria-pressed="${selected}">
+          <span class="sr7-radio"></span>
+          <span class="sr7-body">
+            <span class="sr7-title">${esc(x.name)}${x.badge ? `<span class="sr7-badge sr7-badge-pink">${esc(x.badge)}</span>` : ""}</span>
+            <span class="sr7-desc" style="display:block">${esc(x.description)}</span>
+            ${short ? `<span class="sr7-warn" style="display:block">Requiere mínimo ${x.minPartySize} jugadores</span>` : `<span class="sr7-est">${est}</span>`}
+          </span>
+          <span class="sr7-price">
+            ${price ? `<span class="sr7-amt" style="display:block">${money(price)}</span>` : ""}
+            <span class="sr7-per" style="display:block">por persona</span>
+          </span>
+        </button>`;
+            })
+            .join("")}</div>`;
+    };
+
+    const v1 = (ctx: Sr7Ctx): string => {
+        const bad = expInvalid(ctx);
+        const e = currentExp(ctx);
+        const lo = e && e.price ? `${money(e.price)} por persona` : "Elige tu experiencia";
+        return `
+      <main class="sr7-screen">
+        <div class="sr7-topbar">
+          <div class="sr7-logo">TOCA <em>Social</em></div>
+          <div class="sr7-step">Paso 1 de 4<span class="sr7-sn"> · ${STEP_NAMES[0]}</span>${ctx.S.demo ? ` <span class="sr7-demo-flag">Demo</span>` : ""}</div>
+        </div>
+        <div class="sr7-progress"><i style="width:25%"></i></div>
+        ${titleHtml(ctx, "Arma tu reta")}
+        ${subtitleHtml(ctx, ctx.venue?.name ?? "")}
+        <div class="sr7-section-head"><h2 style="font-size:18px">¿Cuántos juegan?</h2><small>Hasta ${ctx.cfg.maxPlayers} por reserva</small></div>
+        ${playersBox(ctx)}
+        ${
+            ctx.cfg.showExperiences
+                ? `<div class="sr7-section-head" style="margin-top:30px"><h2 style="font-size:18px">Elige tu experiencia</h2></div>${expCards(ctx)}`
+                : ""
+        }
+      </main>
+      <div class="sr7-bar">
+        <div class="sr7-sum"><small>${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""} · ${esc(expName(ctx))}</small>${
+            bad
+                ? `<span class="sr7-min-help" role="alert">Mínimo ${e?.minPartySize} jugadores</span>`
+                : `<b>${lo}</b>`
+        }</div>
+        <button class="sr7-btn" data-act="next" ${bad ? "disabled" : ""}>Elegir horario</button>
+      </div>`;
+    };
+
+    const datePicker = (ctx: Sr7Ctx): string => {
+        const days = windowDays(ctx);
+        const first = days[0];
+        const last = days[days.length - 1];
+        const title =
+            first.getMonth() === last.getMonth()
+                ? `${MONTHS[first.getMonth()]}`
+                : `${MONTHS[first.getMonth()]} – ${MONTHS[last.getMonth()]}`;
+        const e = currentExp(ctx);
+        const dates = days
+            .map((x: Date, i: number) => {
+                const closed = isClosed(x);
+                const off = !closed && !dayOk(ctx, x);
+                const on = sameDay(x, ctx.S.date);
+                const showMon = i === 0 || x.getDate() === 1;
+                const label = `${DOW[x.getDay()]} ${x.getDate()} de ${MONTHS[x.getMonth()]}${closed ? ", cerrado" : off ? `, ${esc(e?.name ?? "la experiencia")} no disponible` : ""}`;
+                return `<button class="sr7-day ${on ? "sr7-on" : ""} ${closed ? "sr7-closed" : ""}" data-act="day" data-v="${dateKey(x)}" ${closed || off ? "disabled" : ""} aria-label="${label}" aria-pressed="${on}">
+            ${showMon ? `<span class="sr7-mon">${MON[x.getMonth()]}</span>` : ""}<span>${DOW[x.getDay()]}</span><b>${x.getDate()}</b></button>`;
+            })
+            .join("");
+        return `
+      <div class="sr7-cal">
+        <div class="sr7-cal-head" style="justify-content:center">
+          <div class="sr7-cal-title"><small>${first.getFullYear()} · Próximos ${ctx.cfg.daysAhead} días</small><b>${title}</b></div>
+        </div>
+        <div class="sr7-days" data-sr7-days>${dates}</div>
+        <p class="sr7-cal-foot">Lunes cerrado${e && e.days.length ? ` · ${esc(e.name)} sólo algunos días` : ""}</p>
+      </div>`;
+    };
+
+    const slotGroups = (ctx: Sr7Ctx): Array<{ id: string; name: string; slots: TimeSlot[] }> => {
+        const result = ctx.availability;
+        if (!result) return [];
+        const groups: Array<{ id: string; name: string; slots: TimeSlot[] }> = [];
+        result.groups.forEach((g) => {
+            const slots = result.slots.filter((s) => s.groupId === g.id);
+            if (slots.length) groups.push({ id: g.id, name: g.name, slots });
+        });
+        if (!groups.length && result.slots.length) {
+            groups.push({ id: "all", name: "Horarios", slots: result.slots });
+        }
+        return groups;
+    };
+
+    const slotsHTML = (ctx: Sr7Ctx, wrap = false): string => {
+        if (ctx.loadingSlots) {
+            return `<div class="sr7-loading">Buscando horarios disponibles…</div>`;
+        }
+        if (!ctx.S.date) {
+            return `<div class="sr7-empty">Elige un día para ver los horarios.</div>`;
+        }
+        const groups = slotGroups(ctx);
+        if (!groups.length) {
+            return `<div class="sr7-empty">No hay disponibilidad para esta fecha.</div>`;
+        }
+        return groups
+            .map((g) => {
+                const price = Math.min(...g.slots.map((s) => s.cost));
+                const per = "por persona";
+                const hours = `${hhmm(g.slots[0].minutes)} a ${hm(g.slots[g.slots.length - 1].minutes + g.slots[0].duration)}`;
+                return `${wrap ? '<div class="sr7-slot-card">' : ""}
+        <div class="sr7-tarifa">
+          <div><h3>${esc(g.name)}</h3><p>Inicio de ${hours}</p></div>
+          <div class="sr7-price"><span class="sr7-amt" style="display:block;font-size:24px">${money(price)}</span><span class="sr7-per">${per}</span></div>
+        </div>
+        <div class="sr7-grid4">${g.slots
+            .map((s: TimeSlot) => {
+                const on = ctx.S.slotId === s.accessPersistentId;
+                const label = hhmm(s.minutes);
+                const aria = s.available
+                    ? `aria-label="${hm(s.minutes)}"`
+                    : `aria-label="${label}, no disponible"`;
+                return `<button class="sr7-chip ${on ? "sr7-on" : ""}" data-act="time" data-v="${s.minutes}" data-slot="${esc(s.accessPersistentId)}" data-g="${esc(g.id)}" ${s.available ? "" : "disabled"} ${aria} aria-pressed="${on}">${label}</button>`;
+            })
+            .join("")}</div>${wrap ? "</div>" : ""}`;
+            })
+            .join("");
+    };
+
+    const v2 = (ctx: Sr7Ctx): string => {
+        const sel = ctx.S.slotId !== null;
+        const slot = currentSlot(ctx);
+        const priceNow = sel && slot ? `${money(slot.cost * ctx.S.players)} · ${expName(ctx)}` : "Elige un horario";
+        return `
+      <main class="sr7-screen">
+        ${topbar(ctx, 2, `${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""} · ${esc(expName(ctx))}`)}
+        ${titleHtml(ctx, "¿Cuándo juegan?", false)}
+        ${datePicker(ctx)}
+        ${slotsHTML(ctx)}
+        <div class="sr7-note">${ic(I.clock, 22)}<span>Llega 20 minutos antes para registrar a tu grupo. El juego empieza a la hora reservada.</span></div>
+      </main>
+      <div class="sr7-bar">
+        <div class="sr7-sum"><small>${
+            sel && slot ? `${dateLabel(ctx.S.date)} · ${hm(slot.minutes)}` : dateLabel(ctx.S.date)
+        }</small><b>${
+            sel && slot ? priceNow : '<span class="sr7-muted" style="font-weight:600">Elige un horario</span>'
+        }</b></div>
+        <button class="sr7-btn" data-act="next" ${sel ? "" : "disabled"}>Continuar</button>
+      </div>`;
+    };
+
+    const PASS_RULE =
+        "Cada jugador necesita uno para jugar y guardar sus puntos. Se compra solo la primera vez, aquí o al llegar a la locación.";
+
+    const passBox = (ctx: Sr7Ctx): string => `
+      <div class="sr7-pass" style="margin-top:18px">
+        <div class="sr7-row" style="align-items:flex-start">
+          <h2 style="font-size:19px">Player Pass</h2>
+          <div class="sr7-price"><span class="sr7-amt" style="display:block;font-size:22px">${money(PLAYER_PASS_PRICE)}</span><span class="sr7-per">c/u</span></div>
+        </div>
+        <p class="sr7-desc">${PASS_RULE}</p>
+        <div class="sr7-stepper-box"><p>¿Cuántos lo compran ahora?<span class="sr7-muted" style="display:block;font-weight:500;font-size:13.5px">Quien ya lo tenga, no necesita otro</span></p>${stepper(ctx, "passes", ctx.S.passes, 0, ctx.S.players, "un Player Pass")}</div>
+      </div>`;
+
+    const extraItemsHTML = (ctx: Sr7Ctx): string => {
+        const items = extrasList(ctx);
+        if (!items.length) {
+            return `<div class="sr7-empty">No hay extras disponibles por ahora.</div>`;
+        }
+        return items
+            .map((item: ExtraItem) => {
+                const q = ctx.S.food[item.id] || 0;
+                const control =
+                    q > 0
+                        ? stepper(ctx, "food", q, 0, item.max, `una orden de ${item.name}`, item.id)
+                        : `<button class="sr7-btn-out" data-act="food" data-d="1" data-id="${esc(item.id)}" aria-label="Agregar ${esc(item.name)}">Agregar</button>`;
+                return `<div class="sr7-item ${q ? "sr7-on" : ""}">
+          <div class="sr7-ico">${ic(I.burger, 26)}</div>
+          <div class="sr7-body"><div class="sr7-name">${esc(item.name)}</div><div class="sr7-sub">${esc(item.sub)}</div><div class="sr7-p">${money(item.price)}</div></div>
+          ${control}
+        </div>`;
+            })
+            .join("");
+    };
+
+    const v3 = (ctx: Sr7Ctx): string => {
+        const ls = lines(ctx);
+        const breakdown =
+            ls.length <= 3
+                ? ls
+                      .filter((l) => l[2] !== "disc")
+                      .map((l) => `${l[0].replace(/ ×.*| ·.*/, "")} ${money(l[1])}`)
+                      .join(" + ")
+                : `${ls.length} conceptos`;
+        const slot = currentSlot(ctx);
+        const when = slot ? `${hm(slot.minutes)}` : "";
+        return `
+      <main class="sr7-screen">
+        ${topbar(ctx, 3, `${dateLabel(ctx.S.date)} · ${when} · ${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
+        ${titleHtml(ctx, "Prepara tu reta", false)}
+        ${passBox(ctx)}
+        ${
+            ctx.cfg.showExtras
+                ? `<div class="sr7-section-head"><h2 style="font-size:18px">Suma comida y bebida</h2><small>Listo al llegar</small></div>
+        <div class="sr7-food-list">${ctx.loadingExtras ? `<div class="sr7-loading">Cargando extras…</div>` : extraItemsHTML(ctx)}</div>`
+                : ""
+        }
+      </main>
+      <div class="sr7-bar">
+        <div class="sr7-sum" style="min-width:0"><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${breakdown}</small><b>Total ${money(total(ctx))}</b></div>
+        <button class="sr7-btn" data-act="next">Continuar</button>
+      </div>`;
+    };
+
+    const linesHTML = (ctx: Sr7Ctx): string =>
+        lines(ctx)
+            .map((l) => `<div class="sr7-line ${l[2] || ""}"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`)
+            .join("");
+
+    const timerHTML = (_ctx: Sr7Ctx): string =>
+        `<span class="sr7-timer" data-sr7-timer>${ic(I.timer, 18, 2.4)}<span><span class="sr7-tl">Tu reserva está apartada</span><span class="sr7-ts">Apartada</span> <b data-sr7-tleft style="font-variant-numeric:tabular-nums">10:00</b></span></span>`;
+
+    const payBtn = (ctx: Sr7Ctx): string => {
+        if (ctx.S.demo) {
+            return `<button class="sr7-btn sr7-block" disabled>Modo demostración</button>
+      <button class="sr7-btn-out sr7-block" data-act="demo-confirm" style="margin-top:8px">Ver confirmación de ejemplo</button>`;
+        }
+        return `<button class="sr7-btn sr7-block" data-act="pay" ${ctx.S.paying ? "disabled" : ""}>${
+            ctx.S.paying
+                ? '<span class="sr7-spin"></span> Enviando tu reserva…'
+                : `Reservar ${money(total(ctx))}`
+        }</button>`;
+    };
+
+    const fieldHTML = (
+        ctx: Sr7Ctx,
+        id: string,
+        label: string,
+        placeholder: string,
+        type = "text",
+        extra = "",
+        hint = "",
+    ): string => {
+        const inputId = `sr7-${id}-${ctx.uid}`;
+        const value = ctx.S.form[id as keyof Sr7Form] as string;
+        return `
+        <div class="sr7-field" data-sr7-field="${id}">
+          <label for="${inputId}">${label}</label>
+          <input id="${inputId}" data-field="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}" aria-describedby="${hint ? `sr7-h-${id}-${ctx.uid} ` : ""}sr7-m-${id}-${ctx.uid}" ${extra}>
+          ${hint ? `<div class="sr7-hint" id="sr7-h-${id}-${ctx.uid}">${hint}</div>` : ""}
+          <div class="sr7-msg" id="sr7-m-${id}-${ctx.uid}" aria-live="polite"></div>
+        </div>`;
+    };
+
+    const checkHTML = (ctx: Sr7Ctx, id: string, text: string): string => {
+        const inputId = `sr7-${id}-${ctx.uid}`;
+        const checked = ctx.S.form[id as keyof Sr7Form] as boolean;
+        return `
+        <label class="sr7-check" data-sr7-field="${id}">
+          <input id="${inputId}" type="checkbox" data-field="${id}" ${checked ? "checked" : ""}>
+          <span class="sr7-box">${ic(I.check, 16, 3.2)}</span>
+          <span>${text}</span>
+        </label>`;
+    };
+
+    const formHTML = (ctx: Sr7Ctx): string => {
+        const policyText = ctx.cfg.policyText
+            ? esc(ctx.cfg.policyText)
+            : "<b>Cambios y cancelaciones:</b> sin costo hasta 24 h antes.";
+        return `
+      <form id="sr7-form-${ctx.uid}" novalidate autocomplete="on">
+        <h2>¿A nombre de quién?</h2>
+        ${fieldHTML(ctx, "name", "Nombre completo", "Ej. Ana López", "text", 'autocomplete="name"')}
+        ${fieldHTML(ctx, "email", "Correo", "tucorreo@ejemplo.com", "email", 'autocomplete="email" inputmode="email"', "Aquí te enviamos la confirmación y el enlace de pago.")}
+        <div class="sr7-two">
+          ${fieldHTML(ctx, "phone", "Celular", "81 1234 5678", "tel", 'autocomplete="tel" inputmode="tel"', "10 dígitos. Te confirmamos por WhatsApp.")}
+          ${fieldHTML(ctx, "bday", "Cumpleaños <i>(opcional)</i>", "dd / mm", "text", 'inputmode="numeric" maxlength="7"', "Para enviarte una promoción en tu cumpleaños.")}
+        </div>
+        <div class="sr7-policy">${policyText} <a href="#" data-act="refund">Condiciones de reembolso</a></div>
+        ${checkHTML(ctx, "policy", "Acepto la política de cambios y cancelaciones.")}
+        ${checkHTML(ctx, "adult", "Soy mayor de 18 años y responsable de los menores de mi grupo.")}
+        ${checkHTML(ctx, "promo", "Quiero recibir promociones de TOCA Social.")}
+        <div class="sr7-pay-methods" data-sr7-methods>
+          <button type="button" class="sr7-pm sr7-light ${ctx.S.form.method === "apple" ? "sr7-on" : ""}" data-act="method" data-v="apple">Apple Pay</button>
+          <button type="button" class="sr7-pm sr7-light ${ctx.S.form.method === "google" ? "sr7-on" : ""}" data-act="method" data-v="google">Google Pay</button>
+          <button type="button" class="sr7-pm sr7-dark ${ctx.S.form.method === "card" ? "sr7-on" : ""}" data-act="method" data-v="card">${ic(I.card, 20)} Tarjeta</button>
+        </div>
+        <div class="sr7-pm-err" data-sr7-pm-err>Elige un método de pago.</div>
+        <p class="sr7-muted" style="font-size:13px;margin-top:10px">Te enviamos un enlace de pago (paylink) al correo para completar tu reserva.</p>
+        ${ctx.S.error ? `<div class="sr7-form-error" role="alert">${esc(ctx.S.error)}</div>` : ""}
+        ${
+            ctx.S.demo
+                ? `<div class="sr7-form-error" role="alert">Modo demostración: el sitio no tiene credenciales de SevenRooms, así que no se puede crear una reserva real.</div>`
+                : ""
+        }
+      </form>`;
+    };
+
+    const v4 = (ctx: Sr7Ctx): string => {
+        const slot = currentSlot(ctx);
+        return `
+      <main class="sr7-screen">
+        ${topbar(ctx, 4, timerHTML(ctx))}
+        <div class="sr7-summary">
+          <div class="sr7-head"><span class="sr7-display">${esc(expName(ctx))}</span><span>${dateLabel(ctx.S.date)} · ${slot ? hm(slot.minutes) : ""}</span></div>
+          ${linesHTML(ctx)}
+          <div class="sr7-total"><span>Total</span><span>${money(total(ctx))}</span></div>
+        </div>
+        ${formHTML(ctx)}
+      </main>
+      <div class="sr7-bar sr7-bar-col">
+        ${payBtn(ctx)}
+        <p>Pago seguro · Recibirás tu confirmación y el enlace de pago por correo</p>
+      </div>`;
+    };
+
+    const v5 = (ctx: Sr7Ctx): string => {
+        const slot = currentSlot(ctx);
+        const n = ctx.S.players;
+        const passTxt =
+            ctx.S.passes === n
+                ? "Player Pass incluido"
+                : ctx.S.passes
+                  ? `${ctx.S.passes} Player Pass pagado${ctx.S.passes > 1 ? "s" : ""}`
+                  : "Player Pass al llegar o ya registrado";
+        const extras = extrasList(ctx).reduce((acc, item) => acc + (ctx.S.food[item.id] || 0), 0);
+        const methodLabel =
+            ctx.S.form.method === "apple"
+                ? "Apple Pay"
+                : ctx.S.form.method === "google"
+                  ? "Google Pay"
+                  : ctx.S.form.method === "card"
+                    ? "Tarjeta"
+                    : "enlace de pago";
+        return `
+      <section class="sr7-hero sr7-fadein">
+        <div class="sr7-ok">${ic(I.check, 28, 3.2)}</div>
+        ${titleHtml(ctx, "¡Tu reta está lista!")}
+        <p>${
+            ctx.S.demo
+                ? "Vista de ejemplo: no se creó ninguna reserva ni se envió ningún enlace de pago."
+                : `Te enviamos el enlace de pago (${esc(methodLabel)}) a ${esc(ctx.S.form.email || "tu correo")} y por WhatsApp.`
+        }</p>
+      </section>
+      <div class="sr7-ticket">
+        <div class="sr7-ticket-top">
+          <div class="sr7-row"><span class="sr7-display" style="font-size:19px">${esc(expName(ctx))}</span><span class="sr7-badge sr7-badge-pink" style="font-size:12.5px;padding:6px 10px">${ctx.S.demo ? "Vista de ejemplo" : "Paylink enviado"}</span></div>
+          <div class="sr7-ticket-grid">
+            <div><small>Fecha</small><b>${dateLabel(ctx.S.date)}</b></div>
+            <div><small>Hora</small><b>${slot ? hm(slot.minutes) : ""}</b></div>
+            <div><small>Jugadores</small><b>${n} · ${esc(passTxt)}</b></div>
+            <div><small>Total</small><b class="sr7-mint">${money(total(ctx))}</b></div>
+            ${extras ? `<div style="grid-column:1/-1"><small>Comida y bebida</small><b>${extras} producto${extras > 1 ? "s" : ""} · listo al llegar</b></div>` : ""}
+          </div>
+        </div>
+        <div class="sr7-ticket-bottom"><span class="sr7-muted" style="font-size:15px">Código de reserva</span><span class="sr7-code">${esc(ctx.S.code || "—")}</span></div>
+      </div>
+      ${
+          ctx.S.paylink
+              ? `<div class="sr7-actions" style="grid-template-columns:1fr"><a class="sr7-act" href="${esc(ctx.S.paylink)}" target="_blank" rel="noopener">${ic(I.card, 26)}Pagar ahora</a></div>`
+              : ""
+      }
+      <div class="sr7-actions">
+        <button class="sr7-act" data-act="ics">${ic(I.cal, 26)}Calendario</button>
+        <a class="sr7-act" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ctx.venue?.address || "")}" target="_blank" rel="noopener">${ic(I.pin, 26)}Cómo llegar</a>
+        <button class="sr7-act" data-act="share">${ic(I.share, 26)}Invitar al grupo</button>
+      </div>
+      <div class="sr7-tips">
+        <h2>Antes de tu reta</h2>
+        <ol>
+          <li><span>1</span>Llega 20 minutos antes para registrar a tu grupo${ctx.S.passes ? " y activar los Player Pass" : ""}.${
+              ctx.S.passes < n ? " Quien no tenga Player Pass puede comprarlo en recepción." : ""
+          }</li>
+          <li><span>2</span>${esc(ctx.venue?.address || "")}</li>
+          <li><span>3</span><span style="all:unset">¿Cambio de planes? Modifica o cancela sin costo hasta 24 h antes desde el enlace que te enviamos por correo y WhatsApp. <a href="#" data-act="manage" style="color:var(--sr7-mint);font-weight:700">Administrar reserva</a></span></li>
+        </ol>
+      </div>
+      <button class="sr7-btn-ghost" data-act="restart">Hacer otra reserva</button>`;
+    };
+
+    /* ---------- desktop ---------- */
+    const dStepsDone = (ctx: Sr7Ctx): number => {
+        if (ctx.S.step >= 4) return 4;
+        return ctx.S.slotId !== null ? 3 : 1;
+    };
+
+    const dSteps = (_ctx: Sr7Ctx, n: number): string =>
+        `<div class="sr7-d-steps" aria-label="Avance de la reserva">${STEP_NAMES.map(
+            (t, i) =>
+                `<span class="${i + 1 <= n ? "sr7-on" : ""}" ${i + 1 === n ? 'aria-current="step"' : ""}>${i + 1} ${t}</span>`,
+        ).join("<i>—</i>")}</div>`;
+
+    const dSecHead = (n: number, title: string, aside = ""): string =>
+        `<div class="sr7-d-sec-head"><h2><span class="sr7-num">${n}</span>${title}</h2>${aside ? `<small>${aside}</small>` : ""}</div>`;
+
+    const dHeader = (ctx: Sr7Ctx): string => {
+        if (ctx.S.step === 4) {
+            return `
+      <header class="sr7-d-nav"><div class="sr7-d-nav-in">
+        <div class="sr7-logo">TOCA <em>Social</em></div>
+        <div style="flex:1"></div>
+        ${
+            ctx.cfg.whatsapp
+                ? `<a class="sr7-d-help" href="https://wa.me/${esc(ctx.cfg.whatsapp)}" target="_blank" rel="noopener">¿Dudas? Escríbenos por WhatsApp</a>`
+                : ""
+        }
+      </div></header>`;
+        }
+        const promo = ctx.experiences.find((x) => x.badge);
+        return `
+      ${
+          promo
+              ? `<div class="sr7-promo-bar">${esc(promo.badge)}: ${esc(promo.name)} ${money(promo.price)} pp · <a href="#" data-act="promo-tri">Reserva aquí</a></div>`
+              : ""
+      }
+      <header class="sr7-d-nav"><div class="sr7-d-nav-in">
+        <div class="sr7-logo">TOCA <em>Social</em></div>
+        <nav>${["Info", "Promociones", "Eventos", "Qué hay", "Galería"]
+            .map((x) => `<a href="#" data-act="navlink">${x}</a>`)
+            .join("")}</nav>
+        <button class="sr7-d-cta" data-act="reservar">Reservar</button>
+      </div></header>`;
+    };
+
+    const dPass = (ctx: Sr7Ctx): string => `
+      <div class="sr7-pass sr7-d-pass">
+        <div>
+          <div class="sr7-d-pass-title"><h3>Player Pass</h3><b class="sr7-mint">${money(PLAYER_PASS_PRICE)} c/u</b></div>
+          <p class="sr7-desc">${PASS_RULE}</p>
+        </div>
+        <div class="sr7-d-pass-ctl"><span>¿Cuántos lo compran ahora?</span>${stepper(ctx, "passes", ctx.S.passes, 0, ctx.S.players, "un Player Pass")}</div>
+      </div>`;
+
+    const dFood = (ctx: Sr7Ctx): string => {
+        const card = (on: boolean, name: string, sub: string, price: string, ctl: string): string => `
+        <div class="sr7-fcard ${on ? "sr7-on" : ""}">
+          <div class="sr7-fimg">${ic(I.burger, 34)}</div>
+          <div class="sr7-name">${esc(name)}</div><div class="sr7-sub">${esc(sub)}</div><div class="sr7-p">${price}</div>
+          ${ctl}
+        </div>`;
+        const out: string[] = [];
+        extrasList(ctx).forEach((item: ExtraItem) => {
+            const q = ctx.S.food[item.id] || 0;
+            const ctl =
+                q > 0
+                    ? `<div class="sr7-fqty">${stepper(ctx, "food", q, 0, item.max, `una orden de ${item.name}`, item.id)}</div>`
+                    : `<button class="sr7-btn-out sr7-wide" data-act="food" data-d="1" data-id="${esc(item.id)}" aria-label="Agregar ${esc(item.name)}">Agregar</button>`;
+            out.push(card(q > 0, item.name, item.sub, money(item.price), ctl));
+        });
+        if (!out.length) {
+            out.push(`<div class="sr7-empty">No hay extras disponibles por ahora.</div>`);
+        }
+        return out.join("");
+    };
+
+    const dAside = (ctx: Sr7Ctx, mode: "build" | "pay"): string => {
+        const slot = currentSlot(ctx);
+        const sel = ctx.S.slotId !== null;
+        const bad = expInvalid(ctx);
+        const foot =
+            mode === "pay"
+                ? "Pago seguro · Recibirás el enlace de pago por correo"
+                : bad
+                  ? `<span class="sr7-min-help" role="alert">${esc(minMsg(ctx))}</span>`
+                  : sel
+                    ? "Pago seguro · Apple Pay, Google Pay o tarjeta"
+                    : "Elige fecha y horario para continuar";
+        return `
+      <aside class="sr7-d-aside">
+        <div class="sr7-d-res">
+          <div class="sr7-d-res-head"><span class="sr7-display">Tu reserva</span></div>
+          <div class="sr7-d-res-body">
+            ${mode === "pay" ? `<div class="sr7-d-hold">${timerHTML(ctx)}</div>` : ""}
+            <div class="sr7-ticket-grid">
+              <div><small>Experiencia</small><b>${esc(expName(ctx))}</b></div>
+              <div><small>Jugadores</small><b>${ctx.S.players}</b></div>
+              <div><small>Fecha</small><b>${ctx.S.date ? dateLabel(ctx.S.date) : "—"}</b></div>
+              <div><small>Hora</small><b>${sel && slot ? hm(slot.minutes) : '<span class="sr7-dim">Por elegir</span>'}</b></div>
+            </div>
+            <div class="sr7-d-lines">${
+                sel ? linesHTML(ctx) : '<p class="sr7-dim" style="font-size:14px;padding:6px 0">Elige un horario para ver tu total.</p>'
+            }</div>
+            <div class="sr7-total"><span>Total</span><span class="sr7-display">${sel ? money(total(ctx)) : "—"}</span></div>
+            ${
+                mode === "pay"
+                    ? payBtn(ctx)
+                    : `<button class="sr7-btn sr7-block" data-act="topay" ${sel && !bad ? "" : "disabled"}>Continuar al pago</button>`
+            }
+            <p class="sr7-d-res-foot">${foot}</p>
+          </div>
+        </div>
+        <div class="sr7-d-info">
+          <div>${ic(I.clock, 20)}<span>Llega 20 min antes para registrar a tu grupo.</span></div>
+          <div>${ic(I.undo, 20)}<span>Cambios y cancelaciones sin costo hasta 24 h antes.</span></div>
+          <div>${ic(I.users, 20)}<span>¿Cumpleaños o grupo de más de ${ctx.cfg.maxPlayers}?</span><a href="#" data-act="cotiza">Cotiza tu evento</a></div>
+        </div>
+      </aside>`;
+    };
+
+    const dBuild = (ctx: Sr7Ctx): string => `
+      <div class="sr7-d-wrap">
+        <div class="sr7-d-title">
+          <div>${titleHtml(ctx, "Arma tu reta")}${subtitleHtml(ctx, (ctx.venue?.address || "").replace(/\.$/, "") + " · Mar a dom")}</div>
+          ${dSteps(ctx, dStepsDone(ctx))}
+        </div>
+        <div class="sr7-d-grid">
+          <main>
+            <section class="sr7-d-sec">${dSecHead(1, "¿Cuántos juegan?", `Hasta ${ctx.cfg.maxPlayers} por reserva`)}${playersBox(ctx)}</section>
+            ${
+                ctx.cfg.showExperiences
+                    ? `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(2, "Elige tu experiencia")}${expCards(ctx)}</section>`
+                    : ""
+            }
+            <section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(3, "Fecha y horario", "Llega 20 min antes")}${datePicker(ctx)}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
+            ${
+                ctx.cfg.showExtras
+                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(4, "Prepara tu reta", "Comida lista al llegar")}${dPass(ctx)}<div class="sr7-d-food">${ctx.loadingExtras ? `<div class="sr7-loading">Cargando extras…</div>` : dFood(ctx)}</div></section>`
+                    : ""
+            }
+          </main>
+          ${dAside(ctx, "build")}
+        </div>
+      </div>`;
+
+    const dPay = (ctx: Sr7Ctx): string => `
+      <div class="sr7-d-wrap">
+        <div class="sr7-d-title">
+          <div>
+            <button class="sr7-d-back" data-act="back">${ic(I.back, 18, 2.5)} Volver a tu reta</button>
+            ${titleHtml(ctx, "Paga tu reta", false)}
+            ${subtitleHtml(ctx, "Último paso. Tu horario queda apartado mientras completas tus datos.", false)}
+          </div>
+          ${dSteps(ctx, 4)}
+        </div>
+        <div class="sr7-d-grid"><main class="sr7-d-pay">${formHTML(ctx)}</main>${dAside(ctx, "pay")}</div>
+      </div>`;
+
+    const desktopView = (ctx: Sr7Ctx): string => {
+        if (ctx.S.step <= 3) {
+            ensureDate(ctx);
+            return dHeader(ctx) + dBuild(ctx);
+        }
+        if (ctx.S.step === 4) return dHeader(ctx) + dPay(ctx);
+        return dHeader(ctx) + `<div class="sr7-d-confirm">${v5(ctx)}</div>`;
+    };
+
+    const expiredSheet = (ctx: Sr7Ctx): string => {
+        const slot = currentSlot(ctx);
+        const when = slot ? hm(slot.minutes) : "tu horario";
+        return `
+      <div class="sr7-overlay"><div class="sr7-sheet" role="alertdialog" aria-modal="true" aria-labelledby="sr7-exp-t" aria-describedby="sr7-exp-d">
+        <span class="sr7-timer">${ic(I.timer, 28, 2.2)}</span>
+        <h3 id="sr7-exp-t">Se acabó tu tiempo</h3>
+        <p id="sr7-exp-d">Liberamos tu horario de las ${when}. Vuelve a elegirlo; si sigue disponible, te lo apartamos otros 10 minutos.</p>
+        <button class="sr7-btn sr7-block" data-act="expired-ok">Elegir horario de nuevo</button>
+      </div></div>`;
+    };
+
+    const render = (ctx: Sr7Ctx, scrollTop = false): void => {
+        const views: Record<number, string> = {
+            1: v1(ctx),
+            2: v2(ctx),
+            3: v3(ctx),
+            4: v4(ctx),
+            5: v5(ctx),
+        };
+        const prevStrip = ctx.app.querySelector("[data-sr7-days]")?.scrollLeft ?? null;
+        const desk = isDesktop();
+        const body = desk
+            ? desktopView(ctx)
+            : views[ctx.S.step] ?? v1(ctx);
+        ctx.app.innerHTML = `<div class="${scrollTop ? "sr7-fadein" + (ctx.S.dir === "b" ? " sr7-backward" : "") : ""}" style="display:flex;flex-direction:column;min-height:100dvh">${body}</div>${
+            ctx.S.expired ? expiredSheet(ctx) : ""
+        }`;
+        if (scrollTop && typeof window !== "undefined") window.scrollTo(0, 0);
+        if (ctx.S.expired) {
+            (ctx.app.querySelector('[data-act="expired-ok"]') as HTMLElement | null)?.focus();
+        }
+        if (ctx.S.step <= 4 && ctx.S.slotId !== null) {
+            announce(ctx, `Total ${money(total(ctx))}`);
+        }
+        saveState(ctx);
+        const strip = ctx.app.querySelector("[data-sr7-days]") as HTMLElement | null;
+        if (strip) {
+            const on = (strip.querySelector(".sr7-day.sr7-on") ||
+                strip.querySelector(".sr7-day:not(:disabled)")) as HTMLElement | null;
+            if ((ctx.S.centerDay || scrollTop || prevStrip === null) && on) {
+                strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
+            } else if (prevStrip !== null) {
+                strip.scrollLeft = prevStrip;
+            }
+            ctx.S.centerDay = false;
+        }
+        if (ctx.S.step === 4) {
+            tick(ctx);
+            validate(ctx, false);
+        }
+        if (ctx.S.step === 3 || isDesktop()) {
+            void loadExtras(ctx);
+        }
+        void loadAvailability(ctx);
+    };
+
+    /* ================================================================
+       Validación (S6)
+       ================================================================ */
+    const RULES: Record<string, (value: string) => string> = {
+        name: (v) => (v.trim().length >= 3 ? "" : "Escribe tu nombre completo."),
+        email: (v) =>
+            /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Revisa tu correo.",
+        phone: (v) => {
+            const n = v.replace(/\D/g, "").replace(/^52/, "");
+            return n.length === 10 ? "" : "Celular a 10 dígitos.";
+        },
+        bday: (v) => {
+            if (!v.trim()) return "";
+            const m = v.match(/^(\d{2})\s?\/\s?(\d{2})$/);
+            if (!m) return "Formato dd / mm.";
+            const dd = +m[1];
+            const mm = +m[2];
+            return mm >= 1 && mm <= 12 && dd >= 1 && dd <= new Date(2024, mm, 0).getDate()
+                ? ""
+                : "Fecha no válida.";
+        },
+    };
+
+    const fieldWrapper = (ctx: Sr7Ctx, id: string): HTMLElement | null =>
+        ctx.app.querySelector(`[data-sr7-field="${id}"]`) as HTMLElement | null;
+
+    const validate = (ctx: Sr7Ctx, showAll: boolean): HTMLElement | null => {
+        let firstErr: HTMLElement | null = null;
+        Object.keys(RULES).forEach((k) => {
+            const msg = RULES[k](ctx.S.form[k as keyof Sr7Form] as string);
+            const wrap = fieldWrapper(ctx, k);
+            const show = !!msg && !!(showAll || ctx.S.touched[k]);
+            if (wrap) {
+                wrap.classList.toggle("sr7-err", show);
+                const msgEl = wrap.querySelector(".sr7-msg");
+                if (msgEl) msgEl.textContent = msg;
+            }
+            if (msg && !firstErr) firstErr = wrap;
+        });
+        ["policy", "adult"].forEach((k) => {
+            const wrap = fieldWrapper(ctx, k);
+            const bad = !ctx.S.form[k as keyof Sr7Form];
+            if (wrap) wrap.classList.toggle("sr7-err", !!(bad && showAll));
+            if (bad && !firstErr) firstErr = wrap;
+        });
+        const pmErr = ctx.app.querySelector("[data-sr7-pm-err]");
+        if (pmErr) pmErr.classList.toggle("sr7-show", !!(!ctx.S.form.method && showAll));
+        if (!ctx.S.form.method && !firstErr) {
+            firstErr = ctx.app.querySelector("[data-sr7-methods]") as HTMLElement | null;
+        }
+        return firstErr;
+    };
+
+    /* ================================================================
+       Timer (H1 / H15)
+       ================================================================ */
+    const tick = (ctx: Sr7Ctx): void => {
+        if (!ctx.S.holdEnd || ctx.S.step !== 4 || ctx.S.expired) return;
+        const left = Math.max(0, Math.round((ctx.S.holdEnd - Date.now()) / 1000));
+        const el = ctx.app.querySelector("[data-sr7-tleft]");
+        if (el) el.textContent = `${Math.floor(left / 60)}:${pad2(left % 60)}`;
+        const timer = ctx.app.querySelector("[data-sr7-timer]");
+        if (timer) timer.classList.toggle("sr7-low", left <= 60);
+        if (left === 60) announce(ctx, "Queda 1 minuto para completar tu pago.");
+        if (left === 0 && !ctx.S.paying) {
+            ctx.S.expired = true;
+            render(ctx);
+        }
+    };
+
+    /* ================================================================
+       Estado persistente (H2)
+       ================================================================ */
+    const saveState = (ctx: Sr7Ctx): void => {
+        try {
+            if (ctx.S.step === 5) {
+                sessionStorage.removeItem(ctx.storeKey);
+                return;
+            }
+            sessionStorage.setItem(
+                ctx.storeKey,
+                JSON.stringify({
+                    ...ctx.S,
+                    date: ctx.S.date ? dateKey(ctx.S.date) : null,
+                    paying: false,
+                    expired: false,
+                }),
+            );
+        } catch {
+            /* storage no disponible */
+        }
+    };
+
+    const loadState = (ctx: Sr7Ctx): void => {
+        try {
+            const raw = sessionStorage.getItem(ctx.storeKey);
+            if (!raw) return;
+            const saved = JSON.parse(raw);
+            if (saved.date) saved.date = parseKey(saved.date);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (saved.date && saved.date < today) {
+                saved.date = null;
+                saved.time = null;
+                saved.slotId = null;
+                saved.tarifa = null;
+            }
+            if (saved.holdEnd && saved.holdEnd < Date.now() && saved.step === 4) {
+                saved.expired = true;
+            }
+            ctx.S = { ...initialState(), ...saved, centerDay: true };
+        } catch {
+            /* estado corrupto: se empieza limpio */
+        }
+    };
+
+    /* ================================================================
+       Navegación
+       ================================================================ */
+    const go = (ctx: Sr7Ctx, step: number, dir: "f" | "b" = "f", replace = false): void => {
+        ctx.S.step = step;
+        ctx.S.dir = dir;
+        const idx = ((history.state as any)?.idx || 0) + (replace ? 0 : 1);
+        try {
+            if (replace) history.replaceState({ step, idx }, "");
+            else history.pushState({ step, idx }, "");
+        } catch {
+            /* historial no disponible */
+        }
+        render(ctx, true);
+    };
+
+    const leaveTo = (ctx: Sr7Ctx, step: number): void => {
+        if (ctx.S.step === 4 && step < 4) ctx.S.holdEnd = null;
+        ctx.S.step = step;
+        ctx.S.dir = "b";
+        render(ctx, true);
+    };
+
+    /* ================================================================
+       Reserva (paylink)
+       ================================================================ */
+    const splitName = (full: string): [string, string] => {
+        const parts = full.trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return ["", ""];
+        if (parts.length === 1) return [parts[0], parts[0]];
+        return [parts[0], parts.slice(1).join(" ")];
+    };
+
+    const normalizePhone = (value: string): string => {
+        const digits = value.replace(/\D/g, "");
+        if (digits.length === 12 && digits.startsWith("52")) return `+${digits}`;
+        if (digits.length === 10) return `+52${digits}`;
+        return digits;
+    };
+
+    const buildNotes = (ctx: Sr7Ctx): string => {
+        const parts: string[] = ["Reservado vía web"];
+        if (ctx.S.passes > 0) parts.push(`Player Pass: ${ctx.S.passes}`);
+        if (ctx.S.form.bday) parts.push(`Cumpleaños: ${ctx.S.form.bday}`);
+        if (ctx.S.form.promo) parts.push("Acepta promociones");
+        if (ctx.S.form.method) parts.push(`Método de pago: ${ctx.S.form.method}`);
+        return parts.join(" | ");
+    };
+
+    const submitBooking = async (ctx: Sr7Ctx): Promise<void> => {
+        Object.keys(RULES).forEach((k) => {
+            ctx.S.touched[k] = true;
+        });
+        const bad = validate(ctx, true);
+        if (bad) {
+            bad.scrollIntoView({ behavior: "smooth", block: "center" });
+            (bad.querySelector("input") as HTMLElement | null)?.focus({ preventScroll: true });
+            return;
+        }
+        if (ctx.S.demo) {
+            ctx.S.error =
+                "Modo demostración: sin credenciales de SevenRooms no se puede crear una reserva real.";
+            render(ctx);
+            return;
+        }
+
+        ctx.S.paying = true;
+        ctx.S.error = "";
+        render(ctx);
+
+        const slot = currentSlot(ctx);
+        const [first, last] = splitName(ctx.S.form.name);
+        const upgrades = extrasList(ctx)
+            .filter((item) => (ctx.S.food[item.id] || 0) > 0)
+            .map((item) => ({
+                id: item.id,
+                quantity: ctx.S.food[item.id] || 0,
+                price: item.price,
+            }));
+
+        const payload: BookingPayload = buildBookingPayload({
+            venue_id: ctx.cfg.venueId,
+            date: ctx.S.date ? dateKey(ctx.S.date) : "",
+            time: slot?.time ?? ctx.S.slotTime,
+            party_size: ctx.S.players,
+            first_name: first,
+            last_name: last,
+            email: ctx.S.form.email,
+            phone: normalizePhone(ctx.S.form.phone),
+            notes: buildNotes(ctx),
+            access_persistent_id: slot?.accessPersistentId ?? ctx.S.slotId ?? "",
+            upgrades,
+        });
+
+        try {
+            const res = await fetch("/api/sevenrooms/book", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            const json = await res.json().catch(() => null);
+            if (!res.ok || !json || json.error) {
+                ctx.S.error =
+                    json?.error ||
+                    json?.message ||
+                    "No pudimos crear tu reserva. Intenta de nuevo en unos minutos.";
+                ctx.S.paying = false;
+                render(ctx);
+                return;
+            }
+            ctx.S.code =
+                json.code ||
+                json.reservation?.code ||
+                json.reservation?.unique_confirmation_prefix ||
+                json.reservation_id ||
+                "";
+            ctx.S.paylink = json.paylink?.url || json.paylink_url || "";
+            if (json.paylink?.sent_to && !ctx.S.form.email) {
+                ctx.S.form.email = String(json.paylink.sent_to);
+            }
+            ctx.S.paying = false;
+            ctx.S.holdEnd = null;
+            go(ctx, 5);
+        } catch {
+            ctx.S.error = "No pudimos conectar con el servidor de reservas. Intenta de nuevo.";
+            ctx.S.paying = false;
+            render(ctx);
+        }
+    };
+
+    /* ================================================================
+       Confirmación: ICS + WhatsApp
+       ================================================================ */
+    const downloadICS = (ctx: Sr7Ctx): void => {
+        const slot = currentSlot(ctx);
+        if (!slot || !ctx.S.date) return;
+        const d = ctx.S.date;
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const fmt = (m: number) =>
+            `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`;
+        const code = ctx.S.code || "reserva";
+        const ics = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//TOCA Social//Reserva//ES",
+            "BEGIN:VEVENT",
+            `UID:${code}@toca-social`,
+            `DTSTART:${fmt(slot.minutes)}`,
+            `DTEND:${fmt(slot.minutes + (slot.duration || 60))}`,
+            `SUMMARY:${expName(ctx)} · TOCA Social`,
+            `LOCATION:${(ctx.venue?.address || "").replace(/,/g, "\\,")}`,
+            `DESCRIPTION:Código de reserva ${code}. Llega 20 minutos antes.`,
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ].join("\r\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+        a.download = `reta-${code}.ics`;
+        a.click();
+        toast(ctx, "Evento descargado");
+    };
+
+    const shareInvite = async (ctx: Sr7Ctx): Promise<void> => {
+        const slot = currentSlot(ctx);
+        const text = `¡Ya tenemos reta! ${expName(ctx)} el ${dateLabel(ctx.S.date)} a las ${slot ? hm(slot.minutes) : ""} en TOCA Social, ${ctx.venue?.name ?? ""}. Llega 20 min antes. Código: ${ctx.S.code ?? ""}`;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: "Nuestra reta", text });
+            } catch {
+                /* el usuario canceló */
+            }
+            return;
+        }
+        const phone = ctx.cfg.whatsapp.replace(/\D/g, "");
+        const url = phone
+            ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+            : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, "_blank", "noopener");
+    };
+
+    const toast = (ctx: Sr7Ctx, message: string): void => {
+        ctx.app.querySelector(".sr7-toast")?.remove();
+        const t = document.createElement("div");
+        t.className = "sr7-toast";
+        t.textContent = message;
+        t.setAttribute("role", "status");
+        ctx.root.appendChild(t);
+        setTimeout(() => t.remove(), 2200);
+    };
+
+    /* ================================================================
+       Arranque de una instancia
+       ================================================================ */
+    let uidCounter = 0;
+
+    const initSr7 = async (root: HTMLElement): Promise<void> => {
+        let cfg: Sr7Config;
+        try {
+            cfg = JSON.parse(root.dataset.sr7Cfg || "{}");
+        } catch {
+            return;
+        }
+        uidCounter += 1;
+        const ctx: Sr7Ctx = {
+            root,
+            app: root,
+            cfg: {
+                venueId: cfg.venueId || "",
+                venueGroupId: cfg.venueGroupId || "",
+                title: cfg.title || "",
+                titleTag: cfg.titleTag || "h1",
+                subtitle: cfg.subtitle || "",
+                subtitleTag: cfg.subtitleTag || "p",
+                showExperiences: cfg.showExperiences !== false,
+                showExtras: cfg.showExtras !== false,
+                extraCategories: Array.isArray(cfg.extraCategories) ? cfg.extraCategories : [],
+                maxPlayers: cfg.maxPlayers > 0 ? cfg.maxPlayers : 12,
+                daysAhead: cfg.daysAhead > 0 ? cfg.daysAhead : 14,
+                minDuration: cfg.minDuration > 0 ? cfg.minDuration : 0,
+                policyText: cfg.policyText || "",
+                whatsapp: cfg.whatsapp || "",
+            },
+            S: initialState(),
+            venue: null,
+            experiences: [],
+            availability: null,
+            upsells: [],
+            loadingSlots: false,
+            loadingExtras: false,
+            availKey: "",
+            extrasKey: "",
+            storeKey: `sr7-reserva-${cfg.venueId || "default"}`,
+            uid: uidCounter,
+            live: document.createElement("div"),
+            lastAnnounced: "",
+        };
+        ctx.live.className = "sr7-sr-only";
+        ctx.live.setAttribute("role", "status");
+        ctx.live.setAttribute("aria-live", "polite");
+        document.body.appendChild(ctx.live);
+
+        // ¿Hay credenciales? Si no, se opera con el generador dummy.
+        const live = await hasSevenRoomsCredentials();
+        ctx.S.demo = !live;
+        if (live) {
+            ctx.venue = await getVenue(ctx.cfg.venueId);
+            if (!ctx.venue) {
+                const venues = await listVenues();
+                ctx.venue = venues.find((v) => v.id === ctx.cfg.venueId) ?? venues[0] ?? null;
+            }
+            ctx.experiences = await getExperiences(ctx.cfg.venueId);
+        } else {
+            ctx.venue = buildDummyVenue(ctx.cfg.venueId);
+            ctx.experiences = buildDummyExperiences(ctx.cfg.venueId);
+        }
+        if (ctx.experiences.length) ctx.S.exp = ctx.experiences[0].id;
+
+        loadState(ctx);
+        if (ctx.S.step === 4 && !ctx.S.holdEnd) ctx.S.step = 3;
+        if (ctx.S.step >= 3 && !ctx.S.slotId) ctx.S.step = 1;
+        try {
+            history.replaceState({ step: ctx.S.step, idx: 0 }, "");
+        } catch {
+            /* historial no disponible */
+        }
+
+        /* -------- eventos -------- */
+        root.addEventListener("click", (ev: Event) => {
+            const target = ev.target as HTMLElement | null;
+            const b = target?.closest("[data-act]") as HTMLElement | null;
+            if (!b || (b as HTMLButtonElement).disabled) return;
+            const act = b.dataset.act;
+            const v = b.dataset.v;
+
+            switch (act) {
+                case "players": {
+                    const prev = ctx.S.players;
+                    ctx.S.players = Math.max(1, Math.min(ctx.cfg.maxPlayers, prev + Number(b.dataset.d)));
+                    ctx.S.passes = Math.min(ctx.S.passes, ctx.S.players);
+                    render(ctx);
+                    break;
+                }
+                case "exp": {
+                    if (ctx.S.exp !== v) {
+                        ctx.S.exp = v ?? null;
+                        ctx.S.time = null;
+                        ctx.S.slotId = null;
+                        ctx.S.slotTime = "";
+                        ctx.S.tarifa = null;
+                        if (ctx.S.date && !dayOk(ctx, ctx.S.date)) ctx.S.date = null;
+                        ctx.S.centerDay = true;
+                    }
+                    render(ctx);
+                    break;
+                }
+                case "next": {
+                    if (expInvalid(ctx)) return;
+                    if (ctx.S.step === 1) {
+                        ensureDate(ctx);
+                        ctx.S.centerDay = true;
+                        go(ctx, 2);
+                    } else if (ctx.S.step === 2) {
+                        go(ctx, 3);
+                    } else if (ctx.S.step === 3) {
+                        ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
+                        go(ctx, 4);
+                    }
+                    break;
+                }
+                case "back": {
+                    const state = history.state as any;
+                    if (state && state.idx > 0 && state.step === ctx.S.step) history.back();
+                    else leaveTo(ctx, Math.max(1, isDesktop() && ctx.S.step === 4 ? 3 : ctx.S.step - 1));
+                    break;
+                }
+                case "topay": {
+                    if (!ctx.S.slotId || expInvalid(ctx)) return;
+                    ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
+                    go(ctx, 4);
+                    break;
+                }
+                case "reservar": {
+                    if (ctx.S.step === 5) {
+                        const demo = ctx.S.demo;
+                        ctx.S = initialState();
+                        ctx.S.demo = demo;
+                        go(ctx, 1, "f", true);
+                    } else if (typeof window !== "undefined") {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                    break;
+                }
+                case "promo-tri": {
+                    ev.preventDefault();
+                    const promo = ctx.experiences.find((x) => x.badge);
+                    if (promo && ctx.S.exp !== promo.id) {
+                        ctx.S.exp = promo.id;
+                        ctx.S.time = null;
+                        ctx.S.slotId = null;
+                        ctx.S.tarifa = null;
+                        if (ctx.S.date && !dayOk(ctx, ctx.S.date)) ctx.S.date = null;
+                    }
+                    render(ctx);
+                    ctx.app.querySelector("#sr7-sec-exp")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    break;
+                }
+                case "navlink":
+                    ev.preventDefault();
+                    toast(ctx, "Sólo el flujo de reserva es navegable.");
+                    break;
+                case "cotiza":
+                    ev.preventDefault();
+                    toast(ctx, "Aquí se abriría el formulario para cotizar eventos.");
+                    break;
+                case "grupos":
+                    ev.preventDefault();
+                    toast(ctx, "Aquí se abriría la reserva de grupos y eventos.");
+                    break;
+                case "manage":
+                    ev.preventDefault();
+                    toast(ctx, "Aquí se abriría la gestión de la reserva.");
+                    break;
+                case "day": {
+                    const date = parseKey(v ?? "");
+                    ctx.S.date = date;
+                    ctx.S.time = null;
+                    ctx.S.slotId = null;
+                    ctx.S.slotTime = "";
+                    ctx.S.tarifa = null;
+                    render(ctx);
+                    break;
+                }
+                case "time": {
+                    ctx.S.time = Number(v);
+                    ctx.S.slotId = b.dataset.slot ?? null;
+                    const slot = currentSlot(ctx);
+                    ctx.S.slotTime = slot?.time ?? "";
+                    ctx.S.tarifa = b.dataset.g ?? null;
+                    render(ctx);
+                    break;
+                }
+                case "passes": {
+                    ctx.S.passes = Math.max(0, Math.min(ctx.S.players, ctx.S.passes + Number(b.dataset.d)));
+                    render(ctx);
+                    break;
+                }
+                case "food": {
+                    const id = b.dataset.id ?? "";
+                    const item = extrasList(ctx).find((i) => i.id === id);
+                    const current = ctx.S.food[id] || 0;
+                    const next = item && item.mode === "toggle" ? (current ? 0 : ctx.S.players) : Math.max(0, current + Number(b.dataset.d));
+                    if (next > 0) ctx.S.food[id] = next;
+                    else delete ctx.S.food[id];
+                    render(ctx);
+                    break;
+                }
+                case "method": {
+                    ctx.S.form.method = v ?? null;
+                    ctx.app.querySelectorAll(".sr7-pm").forEach((el) => {
+                        el.classList.toggle("sr7-on", (el as HTMLElement).dataset.v === v);
+                    });
+                    ctx.app.querySelector("[data-sr7-pm-err]")?.classList.remove("sr7-show");
+                    break;
+                }
+                case "refund":
+                    ev.preventDefault();
+                    toast(ctx, "Reembolso completo si cancelas con 24 h de anticipación.");
+                    break;
+                case "pay": {
+                    void submitBooking(ctx);
+                    break;
+                }
+                case "demo-confirm": {
+                    // Vista previa del paso 5 en modo demo: NO toca la API ni crea reservas.
+                    ctx.S.code = "DEMO-0000";
+                    ctx.S.paying = false;
+                    ctx.S.holdEnd = null;
+                    go(ctx, 5);
+                    break;
+                }
+                case "expired-ok": {
+                    ctx.S.expired = false;
+                    ctx.S.holdEnd = null;
+                    ctx.S.time = null;
+                    ctx.S.slotId = null;
+                    ctx.S.tarifa = null;
+                    go(ctx, isDesktop() ? 1 : 2, "b", true);
+                    break;
+                }
+                case "ics":
+                    downloadICS(ctx);
+                    break;
+                case "share":
+                    void shareInvite(ctx);
+                    break;
+                case "restart": {
+                    const demo = ctx.S.demo;
+                    ctx.S = initialState();
+                    ctx.S.demo = demo;
+                    go(ctx, 1, "f", true);
+                    break;
+                }
+            }
+        });
+
+        root.addEventListener("input", (ev: Event) => {
+            const target = ev.target as HTMLInputElement | null;
+            const k = target?.dataset.field;
+            if (!k || !target) return;
+            if (target.type === "checkbox") {
+                (ctx.S.form as any)[k] = target.checked;
+                fieldWrapper(ctx, k)?.classList.remove("sr7-err");
+                return;
+            }
+            let val = target.value;
+            if (k === "bday") {
+                const digits = val.replace(/\D/g, "").slice(0, 4);
+                val = digits.length > 2 ? `${digits.slice(0, 2)} / ${digits.slice(2)}` : digits;
+                target.value = val;
+            }
+            (ctx.S.form as any)[k] = val;
+            if (ctx.S.touched[k]) validate(ctx, false);
+        });
+
+        root.addEventListener("focusout", (ev: Event) => {
+            const target = ev.target as HTMLInputElement | null;
+            const k = target?.dataset?.field;
+            if (!k || !RULES[k]) return;
+            if ((ctx.S.form as any)[k]) ctx.S.touched[k] = true;
+            validate(ctx, false);
+        });
+
+        // Deslizar la tira de fechas con el mouse (escritorio).
+        let drag: { el: HTMLElement; x: number; left: number; moved: boolean } | null = null;
+        root.addEventListener("pointerdown", (ev: PointerEvent) => {
+            const target = ev.target as HTMLElement | null;
+            const el = target?.closest("[data-sr7-days]") as HTMLElement | null;
+            if (!el || ev.pointerType !== "mouse") return;
+            drag = { el, x: ev.clientX, left: el.scrollLeft, moved: false };
+            el.classList.add("sr7-dragging");
+        });
+        root.addEventListener("pointermove", (ev: PointerEvent) => {
+            if (!drag) return;
+            const dx = ev.clientX - drag.x;
+            if (Math.abs(dx) > 4) drag.moved = true;
+            drag.el.scrollLeft = drag.left - dx;
+        });
+        root.addEventListener("pointerup", () => {
+            if (!drag) return;
+            drag.el.classList.remove("sr7-dragging");
+            if (drag.moved) {
+                const swallow = (e: Event) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                };
+                root.addEventListener("click", swallow, { capture: true, once: true });
+                setTimeout(() => root.removeEventListener("click", swallow, true), 0);
+            }
+            drag = null;
+        });
+
+        window.addEventListener("popstate", () => {
+            const state = history.state as any;
+            const target = state?.step || 1;
+            if (ctx.S.step === 5) {
+                const demo = ctx.S.demo;
+                ctx.S = initialState();
+                ctx.S.demo = demo;
+                try {
+                    history.replaceState({ step: 1, idx: state?.idx || 0 }, "");
+                } catch {
+                    /* historial no disponible */
+                }
+                render(ctx, true);
+                return;
+            }
+            if (target < ctx.S.step) {
+                leaveTo(ctx, target);
+                return;
+            }
+            let step = target;
+            if (step >= 3 && !ctx.S.slotId) step = isDesktop() ? 1 : 2;
+            if (step === 4 && !ctx.S.holdEnd) ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
+            ctx.S.step = step;
+            ctx.S.dir = "f";
+            render(ctx, true);
+        });
+
+        window.setInterval(() => tick(ctx), 1000);
+
+        render(ctx);
+    };
+
+    const boot = (): void => {
+        const roots = document.querySelectorAll<HTMLElement>("[data-sr7-root]");
+        roots.forEach((root) => {
+            void initSr7(root);
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot, { once: true });
+    } else {
+        boot();
+    }
+</script>
