@@ -44,8 +44,12 @@ const {
 const TituloTag = resolverTag(tituloHtmlTag, "h1");
 const SubtituloTag = resolverTag(subtituloHtmlTag, "p");
 
-const categorias = (categorias_extra ?? "")
-    .split(",")
+// `categorias_extra` llega del CMS como texto (ids separados por coma) y el
+// campo es de tipo JSON, así que Strapi puede devolverlo como arreglo.
+// Se aceptan las dos formas para no romper el render.
+const categorias = (Array.isArray(categorias_extra)
+    ? categorias_extra
+    : String(categorias_extra ?? "").split(","))
     .map((c) => String(c).trim())
     .filter(Boolean);
 
