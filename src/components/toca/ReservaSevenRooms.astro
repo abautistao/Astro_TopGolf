@@ -5,6 +5,16 @@
 // a través de src/lib/sevenrooms-booking.ts (proxies locales, nunca el token en el navegador).
 import { resolverTag } from "../../utils/html-tag";
 
+/**
+ * Sedes reales de TOCA Social México en SevenRooms. Se usan como valor por
+ * defecto para que una instancia del bloque sin `venue_id` en el CMS
+ * (o sin `venue_group_id`) siga reservando contra la sede real.
+ */
+const DEFAULT_VENUE_ID =
+    "ahNzfnNldmVucm9vbXMtc2VjdXJlchwLEg9uaWdodGxvb3BfVmVudWUYgIDNleTAqwsM";
+const DEFAULT_VENUE_GROUP_ID =
+    "ahNzfnNldmVucm9vbXMtc2VjdXJlciELEhRuaWdodGxvb3BfVmVudWVHcm91cBiAgM21m97kCgw";
+
 interface Props {
     venue_id?: string;
     venue_group_id?: string;
@@ -24,8 +34,8 @@ interface Props {
 }
 
 const {
-    venue_id = "",
-    venue_group_id = "",
+    venue_id = DEFAULT_VENUE_ID,
+    venue_group_id = DEFAULT_VENUE_GROUP_ID,
     titulo = "",
     tituloHtmlTag = null,
     subtitulo = "",
@@ -136,19 +146,29 @@ const cfg = {
         padding: 0;
     }
 
-    .sr7-root button,
-    .sr7-root input {
+    /*
+     * Reset de los controles del bloque.
+     *
+     * El selector de elemento va dentro de `:where()` a propósito: así la
+     * regla pesa (0,1,0) —como una clase del bloque— y NO le gana a las
+     * clases de los botones (`.sr7-btn`, `.sr7-chip`, `.sr7-act`,
+     * `.sr7-d-cta`…), que están más abajo en la hoja. Con `.sr7-root button`
+     * (0,1,1) el reset ganaba y dejaba el CTA "Continuar", "Confirmar y
+     * enviar enlace" y el "Reservar" del escritorio SIN fondo (transparentes)
+     * y sin borde: se veían sin el color del diseño.
+     */
+    .sr7-root :where(button, input) {
         font: inherit;
         color: inherit;
     }
 
-    .sr7-root button {
+    .sr7-root :where(button) {
         background: none;
         border: 0;
         cursor: pointer;
     }
 
-    .sr7-root button:disabled {
+    .sr7-root :where(button):disabled {
         cursor: not-allowed;
     }
 
@@ -777,6 +797,16 @@ const cfg = {
         flex: none;
     }
 
+    /* Foto del extra (SevenRooms) o icono semántico. */
+    .sr7-item .sr7-ico img,
+    .sr7-fimg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+        display: block;
+    }
+
     .sr7-item .sr7-body {
         flex: 1;
         min-width: 0;
@@ -1124,7 +1154,7 @@ const cfg = {
 
     .sr7-pay-methods {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 8px;
         margin-top: 20px;
     }
@@ -1166,6 +1196,55 @@ const cfg = {
 
     .sr7-pm-err.sr7-show {
         display: block;
+    }
+
+    /* ---- paneles del método de pago (enlace por correo / tarjeta) ---- */
+
+    .sr7-pay-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--sr7-card2);
+        border: 1px solid var(--sr7-line);
+        color: var(--sr7-muted);
+        font-size: 13.5px;
+        font-weight: 500;
+        line-height: 1.45;
+    }
+
+    .sr7-pay-info svg {
+        flex: none;
+        color: var(--sr7-mint);
+        margin-top: 1px;
+    }
+
+    .sr7-stripe-box {
+        margin-top: 14px;
+        padding: 16px;
+        border-radius: 18px;
+        background: var(--sr7-card2);
+        border: 1px solid var(--sr7-line);
+    }
+
+    .sr7-stripe-title {
+        font-size: 14px;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+
+    .sr7-stripe-mount {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--sr7-bg);
+        border: 1px solid var(--sr7-line2);
+        min-height: 48px;
+    }
+
+    [data-sr7-method-panel][hidden] {
+        display: none !important;
     }
 
     .sr7-form-error {
@@ -2172,23 +2251,30 @@ const cfg = {
 <script>
     import {
         buildBookingPayload,
+        buildBookingUpgrades,
         buildDummyAvailability,
         buildDummyExperiences,
         buildDummyUpsells,
         buildDummyVenue,
+        classifyUpsell,
+        findPlayerPassUpsell,
         getAvailability,
         getExperiences,
         getUpgrades,
-        getUpgradeCategories,
         getVenue,
         getVenueGroupAvailability,
+        groupSlotsByTariff,
         hasSevenRoomsCredentials,
         listVenues,
+        selectUpsellCategoryIds,
+        slotBaseCost,
+        withoutPlayerPass,
     } from "../../lib/sevenrooms-booking";
     import type {
         AvailabilityResult,
         BookingPayload,
         Experience,
+        SlotGroup,
         TimeSlot,
         Upsell,
         Venue,
@@ -2234,8 +2320,16 @@ const cfg = {
         share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" x2="15.4" y1="13.5" y2="17.5"/><line x1="15.4" x2="8.6" y1="6.5" y2="10.5"/>',
         check: '<path d="M20 6 9 17l-5-5"/>',
         card: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+        mail:
+            '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
         burger:
             '<path d="M4 10.5a8 6 0 0 1 16 0z"/><path d="M3.5 14h17"/><path d="M5 17.5h14l-1 2.5H6z"/>',
+        ball:
+            '<circle cx="12" cy="12" r="9"/><path d="m12 7.2 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3v4.2M20.8 9.7h-5.4M16.5 19.5l-2.4-5.8M7.5 19.5l2.4-5.8M3.2 9.7h5.4"/>',
+        ticket:
+            '<path d="M2 9a3 3 0 0 0 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+        drink:
+            '<path d="M8 22h8"/><path d="M12 15v7"/><path d="M7 10h10"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>',
         minus: '<path d="M5 12h14"/>',
         plus: '<path d="M5 12h14M12 5v14"/>',
     };
@@ -2329,6 +2423,7 @@ const cfg = {
         policy: boolean;
         adult: boolean;
         promo: boolean;
+        /** "paylink" (enlace por correo) | "card" (tarjeta en línea). */
         method: string | null;
     }
 
@@ -2360,6 +2455,8 @@ const cfg = {
         id: string;
         name: string;
         sub: string;
+        /** Foto del extra publicada por SevenRooms ("" si no hay). */
+        image: string;
         price: number;
         mode: "toggle" | "qty";
         max: number;
@@ -2382,6 +2479,24 @@ const cfg = {
         uid: number;
         live: HTMLElement;
         lastAnnounced: string;
+        /** Instancia de Stripe + Card Element (sólo en el flujo con tarjeta). */
+        stripe: Sr7Stripe | null;
+        /** Carga en curso del SDK de Stripe / payout profile. */
+        stripeLoading: Promise<void> | null;
+        /** Contenedor DOM donde está montado el Card Element. */
+        stripeNode: HTMLElement | null;
+        /** Ya se intentó cargar Stripe y falló (no se reintenta en bucle). */
+        stripeFailed: boolean;
+    }
+
+    interface Sr7Stripe {
+        stripe: any;
+        card: any;
+        profile: {
+            account_id?: string;
+            payment_system?: string;
+            sevenrooms_public_key?: string;
+        };
     }
 
     const initialState = (): Sr7State => ({
@@ -2405,7 +2520,9 @@ const cfg = {
             policy: false,
             adult: false,
             promo: false,
-            method: null,
+            // SevenRooms ofrece dos formas de pago: el enlace por correo
+            // (paylink, el que se usa por defecto) y la tarjeta en línea.
+            method: "paylink",
         },
         touched: {},
         holdEnd: null,
@@ -2427,7 +2544,10 @@ const cfg = {
 
     const currentSlot = (ctx: Sr7Ctx): TimeSlot | null => {
         if (!ctx.availability || !ctx.S.slotId) return null;
-        return ctx.availability.slots.find((s) => s.accessPersistentId === ctx.S.slotId) ?? null;
+        // La API real reparte varios horarios de una misma tarifa con el mismo
+        // `access_persistent_id`, así que la selección se hace por la clave
+        // única del slot (`slotKey`), no por el id de la tarifa.
+        return ctx.availability.slots.find((s) => s.slotKey === ctx.S.slotId) ?? null;
     };
 
     const expName = (ctx: Sr7Ctx): string => currentExp(ctx)?.name ?? "Reserva";
@@ -2473,6 +2593,23 @@ const cfg = {
     /* ================================================================
        Extras y totales
        ================================================================ */
+    /**
+     * Upgrade real del "Membresía Player Pass" del slot elegido (o `null`).
+     * El bloque lo muestra en su propia caja (passBox): aquí sólo sirve para
+     * mandarlo en `upgrades[]` con su id real de SevenRooms (`upgrade_id`).
+     */
+    const playerPassUpsell = (ctx: Sr7Ctx): Upsell | null =>
+        findPlayerPassUpsell([
+            ...(currentSlot(ctx)?.upsells ?? []),
+            ...ctx.upsells,
+        ]);
+
+    /** Precio real del Player Pass con respaldo al precio fijo de la UI. */
+    const playerPassPrice = (ctx: Sr7Ctx): number => {
+        const up = playerPassUpsell(ctx);
+        return up && up.price > 0 ? up.price : PLAYER_PASS_PRICE;
+    };
+
     const extrasList = (ctx: Sr7Ctx): ExtraItem[] => {
         if (!ctx.cfg.showExtras) return [];
         const out: ExtraItem[] = [];
@@ -2485,16 +2622,21 @@ const cfg = {
                 id: UPGRADE_DEMO_ID,
                 name: "Mejora a Triplete",
                 sub: "Platillo + bebida por jugador",
+                image: "",
                 price: 150,
                 mode: "toggle",
                 max: ctx.S.players,
             });
         }
-        ctx.upsells.forEach((u: Upsell) => {
+        // El Player Pass ya tiene su caja arriba ("¿Cuántos lo compran
+        // ahora?"): si se dejara aquí, aparecería dos veces en pantalla.
+        withoutPlayerPass(ctx.upsells).forEach((u: Upsell) => {
             out.push({
                 id: u.id,
                 name: u.name,
                 sub: u.description,
+                // Foto que publica SevenRooms: si no hay, se dibuja el icono.
+                image: u.imageUrl,
                 price: u.price,
                 mode: "qty",
                 max: u.maxQuantity > 0 ? u.maxQuantity : 20,
@@ -2503,14 +2645,60 @@ const cfg = {
         return out;
     };
 
+    /**
+     * Icono de un extra: el que le corresponde por su tipo.
+     *
+     * Antes TODOS los addons mostraban el mismo icono de hamburguesa, incluso
+     * "30 MINUTOS MAS DE JUEGO" o "PAGA $250 Y OBTEN $300". Ahora cada tipo de
+     * extra usa el suyo (reloj para tiempo de juego, boleto para crédito,
+     * copa para barra y hamburguesa para comida).
+     */
+    const iconForExtra = (item: ExtraItem): string => {
+        switch (classifyUpsell(item.name, item.sub)) {
+            case "time":
+                return I.clock;
+            case "credit":
+                return I.ticket;
+            case "drink":
+                return I.drink;
+            default:
+                return I.burger;
+        }
+    };
+
+    /**
+     * Miniatura de un extra: la foto que publica SevenRooms o, si no hay, el
+     * icono semántico. La foto viaja con el icono de respaldo en
+     * `data-sr7-fallback` por si la URL muere (se sustituye en el sitio).
+     */
+    const extraThumb = (item: ExtraItem, size: number): string => {
+        const icon = ic(iconForExtra(item), size);
+        if (!item.image) return icon;
+        return `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-sr7-img data-sr7-fallback="${esc(icon)}" />`;
+    };
+
     const lines = (ctx: Sr7Ctx): Array<[string, number, string?]> => {
         const out: Array<[string, number, string?]> = [];
         const slot = currentSlot(ctx);
         if (slot) {
-            out.push([`${expName(ctx)} × ${ctx.S.players}`, slot.cost * ctx.S.players]);
+            /**
+             * SevenRooms cobra por "cancha" (`charge_type: "reservation"`, p. ej.
+             * "30 min x $450") o por "persona" (`charge_type: "person"`, p. ej.
+             * "JUEGO ILIMITADO" $299 c/u). Multiplicar siempre por el número de
+             * jugadores cobraba 4 veces de más las canchas de 30/60 min.
+             */
+            const amount = slotBaseCost(slot, ctx.S.players);
+            const label =
+                slot.chargeType === "reservation"
+                    ? `${slot.publicDescription || expName(ctx)} (1 cancha · hasta ${ctx.cfg.maxPlayers} jug.)`
+                    : `${slot.publicDescription || expName(ctx)} × ${ctx.S.players}`;
+            out.push([label, amount]);
         }
         if (ctx.S.passes > 0) {
-            out.push([`Player Pass × ${ctx.S.passes}`, ctx.S.passes * PLAYER_PASS_PRICE]);
+            out.push([
+                `Player Pass × ${ctx.S.passes}`,
+                ctx.S.passes * playerPassPrice(ctx),
+            ]);
         }
         extrasList(ctx).forEach((item: ExtraItem) => {
             const q = ctx.S.food[item.id] || 0;
@@ -2554,7 +2742,7 @@ const cfg = {
             result.slots = result.slots.filter((s) => s.duration >= ctx.cfg.minDuration);
         }
         // Si el slot elegido dejó de estar disponible se suelta la selección.
-        if (ctx.S.slotId && !result.slots.some((s) => s.accessPersistentId === ctx.S.slotId)) {
+        if (ctx.S.slotId && !result.slots.some((s) => s.slotKey === ctx.S.slotId)) {
             ctx.S.slotId = null;
             ctx.S.time = null;
             ctx.S.slotTime = "";
@@ -2565,8 +2753,18 @@ const cfg = {
         render(ctx);
     };
 
+    /**
+     * Carga los extras del slot elegido.
+     *
+     * La API (`availability?include_upsells=true`) ya devuelve los extras que
+     * corresponden al `access_rule` del slot, así que se usan tal cual. Si el
+     * slot no los trae pero sí publica sus `upsell_categories`, se piden sólo
+     * esas. NUNCA se pide el catálogo completo de la sede (las 10 categorías
+     * y sus 48 upgrades, incluidos "Eventos"): no son válidos para el slot.
+     */
     const loadExtras = async (ctx: Sr7Ctx): Promise<void> => {
-        const key = String(ctx.S.players);
+        const slot = currentSlot(ctx);
+        const key = `${ctx.S.slotId || ""}|${ctx.S.players}`;
         if (key === ctx.extrasKey) return;
         ctx.extrasKey = key;
         ctx.loadingExtras = true;
@@ -2578,22 +2776,33 @@ const cfg = {
                 ctx.cfg.venueId,
                 ctx.S.date ? dateKey(ctx.S.date) : dateKey(new Date()),
             );
-        } else {
-            const categories = ctx.cfg.extraCategories;
-            if (categories.length) {
-                for (const categoryId of categories) {
-                    const ups = await getUpgrades(ctx.cfg.venueId, categoryId, ctx.S.players);
-                    list = list.concat(ups);
-                }
-            } else {
-                const cats = await getUpgradeCategories(ctx.cfg.venueId);
-                for (const cat of cats) {
-                    const ups = await getUpgrades(ctx.cfg.venueId, cat.id, ctx.S.players);
-                    list = list.concat(ups);
-                }
+        } else if (ctx.cfg.extraCategories.length) {
+            // El CMS manda: sólo las categorías configuradas, acotadas por las
+            // del slot cuando las publica.
+            const categories = selectUpsellCategoryIds(
+                ctx.cfg.extraCategories,
+                slot?.upsellCategories ?? [],
+            );
+            for (const categoryId of categories) {
+                const ups = await getUpgrades(ctx.cfg.venueId, categoryId, ctx.S.players);
+                list = list.concat(ups);
+            }
+        } else if (slot && slot.upsells.length) {
+            // La API ya resolvió los extras de este access_rule.
+            list = slot.upsells.slice();
+        } else if (slot && slot.upsellCategories.length) {
+            for (const categoryId of slot.upsellCategories) {
+                const ups = await getUpgrades(ctx.cfg.venueId, categoryId, ctx.S.players);
+                list = list.concat(ups);
             }
         }
         ctx.upsells = list;
+        // Se limpian los extras que quedaron de otro slot: si no, su precio
+        // seguiría en el total aunque ya no se puedan pedir.
+        const allowed = new Set(extrasList(ctx).map((item: ExtraItem) => item.id));
+        Object.keys(ctx.S.food).forEach((id: string) => {
+            if (!allowed.has(id)) delete ctx.S.food[id];
+        });
         ctx.loadingExtras = false;
         render(ctx);
     };
@@ -2753,19 +2962,7 @@ const cfg = {
       </div>`;
     };
 
-    const slotGroups = (ctx: Sr7Ctx): Array<{ id: string; name: string; slots: TimeSlot[] }> => {
-        const result = ctx.availability;
-        if (!result) return [];
-        const groups: Array<{ id: string; name: string; slots: TimeSlot[] }> = [];
-        result.groups.forEach((g) => {
-            const slots = result.slots.filter((s) => s.groupId === g.id);
-            if (slots.length) groups.push({ id: g.id, name: g.name, slots });
-        });
-        if (!groups.length && result.slots.length) {
-            groups.push({ id: "all", name: "Horarios", slots: result.slots });
-        }
-        return groups;
-    };
+    const slotGroups = (ctx: Sr7Ctx): SlotGroup[] => groupSlotsByTariff(ctx.availability);
 
     const slotsHTML = (ctx: Sr7Ctx, wrap = false): string => {
         if (ctx.loadingSlots) {
@@ -2781,7 +2978,10 @@ const cfg = {
         return groups
             .map((g) => {
                 const price = Math.min(...g.slots.map((s) => s.cost));
-                const per = "por persona";
+                // "por cancha" cuando el slot se cobra por reserva,
+                // "por persona" cuando el precio es por jugador.
+                const per =
+                    g.slots[0].chargeType === "reservation" ? "por cancha" : "por persona";
                 const hours = `${hhmm(g.slots[0].minutes)} a ${hm(g.slots[g.slots.length - 1].minutes + g.slots[0].duration)}`;
                 return `${wrap ? '<div class="sr7-slot-card">' : ""}
         <div class="sr7-tarifa">
@@ -2790,12 +2990,12 @@ const cfg = {
         </div>
         <div class="sr7-grid4">${g.slots
             .map((s: TimeSlot) => {
-                const on = ctx.S.slotId === s.accessPersistentId;
+                const on = ctx.S.slotId === s.slotKey;
                 const label = hhmm(s.minutes);
                 const aria = s.available
                     ? `aria-label="${hm(s.minutes)}"`
                     : `aria-label="${label}, no disponible"`;
-                return `<button class="sr7-chip ${on ? "sr7-on" : ""}" data-act="time" data-v="${s.minutes}" data-slot="${esc(s.accessPersistentId)}" data-g="${esc(g.id)}" ${s.available ? "" : "disabled"} ${aria} aria-pressed="${on}">${label}</button>`;
+                return `<button class="sr7-chip ${on ? "sr7-on" : ""}" data-act="time" data-v="${s.minutes}" data-slot="${esc(s.slotKey)}" data-g="${esc(g.id)}" ${s.available ? "" : "disabled"} ${aria} aria-pressed="${on}">${label}</button>`;
             })
             .join("")}</div>${wrap ? "</div>" : ""}`;
             })
@@ -2807,7 +3007,7 @@ const cfg = {
         const slot = currentSlot(ctx);
         const priceNow =
             sel && slot
-                ? `${money(slot.cost * ctx.S.players)} · ${esc(expName(ctx))}`
+                ? `${money(slotBaseCost(slot, ctx.S.players))} · ${esc(expName(ctx))}`
                 : "Elige un horario";
         return `
       <main class="sr7-screen">
@@ -2853,7 +3053,7 @@ const cfg = {
                         ? stepper(ctx, "food", q, 0, item.max, `una orden de ${item.name}`, item.id)
                         : `<button class="sr7-btn-out" data-act="food" data-d="1" data-id="${esc(item.id)}" aria-label="Agregar ${esc(item.name)}">Agregar</button>`;
                 return `<div class="sr7-item ${q ? "sr7-on" : ""}">
-          <div class="sr7-ico">${ic(I.burger, 26)}</div>
+          <div class="sr7-ico">${extraThumb(item, 26)}</div>
           <div class="sr7-body"><div class="sr7-name">${esc(item.name)}</div><div class="sr7-sub">${esc(item.sub)}</div><div class="sr7-p">${money(item.price)}</div></div>
           ${control}
         </div>`;
@@ -2867,7 +3067,7 @@ const cfg = {
             ls.length <= 3
                 ? ls
                       .filter((l) => l[2] !== "disc")
-                      .map((l) => `${esc(l[0].replace(/ ×.*| ·.*/, ""))} ${money(l[1])}`)
+                      .map((l) => `${esc(l[0].replace(/ ×.*| ·.*| \(.*/, ""))} ${money(l[1])}`)
                       .join(" + ")
                 : `${ls.length} conceptos`;
         const slot = currentSlot(ctx);
@@ -2878,7 +3078,7 @@ const cfg = {
         ${titleHtml(ctx, "Prepara tu reta", false)}
         ${passBox(ctx)}
         ${
-            ctx.cfg.showExtras
+            ctx.cfg.showExtras && (ctx.loadingExtras || extrasList(ctx).length > 0)
                 ? `<div class="sr7-section-head"><h2 style="font-size:18px">Suma comida y bebida</h2><small>Listo al llegar</small></div>
         <div class="sr7-food-list">${ctx.loadingExtras ? `<div class="sr7-loading">Cargando extras…</div>` : extraItemsHTML(ctx)}</div>`
                 : ""
@@ -2898,6 +3098,18 @@ const cfg = {
     const timerHTML = (_ctx: Sr7Ctx): string =>
         `<span class="sr7-timer" data-sr7-timer>${ic(I.timer, 18, 2.4)}<span><span class="sr7-tl">Tu reserva está apartada</span><span class="sr7-ts">Apartada</span> <b data-sr7-tleft style="font-variant-numeric:tabular-nums">10:00</b></span></span>`;
 
+    /** Texto del CTA de pago: cambia según el método elegido. */
+    const payBtnLabel = (ctx: Sr7Ctx): string =>
+        ctx.S.form.method === "card"
+            ? `Pagar y reservar · ${money(total(ctx))}`
+            : `Confirmar y enviar enlace · ${money(total(ctx))}`;
+
+    /** Pie del botón de pago (móvil) y del resumen (escritorio). */
+    const payNote = (ctx: Sr7Ctx): string =>
+        ctx.S.form.method === "card"
+            ? "Pago seguro con Stripe · Recibirás la confirmación por correo"
+            : "Pago seguro · Recibirás la confirmación y el enlace de pago por correo";
+
     const payBtn = (ctx: Sr7Ctx): string => {
         if (ctx.S.demo) {
             return `<button class="sr7-btn sr7-block" disabled>Modo demostración</button>
@@ -2905,8 +3117,8 @@ const cfg = {
         }
         return `<button class="sr7-btn sr7-block" data-act="pay" ${ctx.S.paying ? "disabled" : ""}>${
             ctx.S.paying
-                ? '<span class="sr7-spin"></span> Enviando tu reserva…'
-                : `Reservar ${money(total(ctx))}`
+                ? '<span class="sr7-spin"></span> Procesando tu pago…'
+                : payBtnLabel(ctx)
         }</button>`;
     };
 
@@ -2959,12 +3171,20 @@ const cfg = {
         ${checkHTML(ctx, "adult", "Soy mayor de 18 años y responsable de los menores de mi grupo.")}
         ${checkHTML(ctx, "promo", "Quiero recibir promociones de TOCA Social.")}
         <div class="sr7-pay-methods" data-sr7-methods>
-          <button type="button" class="sr7-pm sr7-light ${ctx.S.form.method === "apple" ? "sr7-on" : ""}" data-act="method" data-v="apple">Apple Pay</button>
-          <button type="button" class="sr7-pm sr7-light ${ctx.S.form.method === "google" ? "sr7-on" : ""}" data-act="method" data-v="google">Google Pay</button>
-          <button type="button" class="sr7-pm sr7-dark ${ctx.S.form.method === "card" ? "sr7-on" : ""}" data-act="method" data-v="card">${ic(I.card, 20)} Tarjeta</button>
+          <button type="button" class="sr7-pm sr7-light ${ctx.S.form.method === "paylink" ? "sr7-on" : ""}" data-act="method" data-v="paylink">${ic(I.mail, 20)} Enlace por correo</button>
+          <button type="button" class="sr7-pm sr7-dark ${ctx.S.form.method === "card" ? "sr7-on" : ""}" data-act="method" data-v="card">${ic(I.card, 20)} Tarjeta en línea</button>
         </div>
         <div class="sr7-pm-err" data-sr7-pm-err>Elige un método de pago.</div>
-        <p class="sr7-muted" style="font-size:13px;margin-top:10px">Te enviamos un enlace de pago (paylink) al correo para completar tu reserva.</p>
+        <div class="sr7-pay-info" data-sr7-method-panel="paylink" ${ctx.S.form.method === "paylink" ? "" : "hidden"}>
+          ${ic(I.mail, 22)}
+          <span>Recibirás el enlace oficial de SevenRooms en tu correo para pagar con Tarjeta, Apple Pay o Google Pay (tienes 60 min para completarlo).</span>
+        </div>
+        <div class="sr7-stripe-box" data-sr7-method-panel="card" ${ctx.S.form.method === "card" ? "" : "hidden"}>
+          <div class="sr7-stripe-title">Datos de tu tarjeta</div>
+          <div class="sr7-stripe-mount" id="sr7-stripe-card-${ctx.uid}"></div>
+          <p class="sr7-muted" style="font-size:12.5px;margin-top:8px">Pago seguro con Stripe. Los datos de tu tarjeta nunca pasan por nuestros servidores.</p>
+        </div>
+        <p class="sr7-muted" style="font-size:13px;margin-top:10px">${esc(payNote(ctx))}</p>
         ${ctx.S.error ? `<div class="sr7-form-error" role="alert">${esc(ctx.S.error)}</div>` : ""}
         ${
             ctx.S.demo
@@ -2988,7 +3208,7 @@ const cfg = {
       </main>
       <div class="sr7-bar sr7-bar-col">
         ${payBtn(ctx)}
-        <p>Pago seguro · Recibirás tu confirmación y el enlace de pago por correo</p>
+        <p>${esc(payNote(ctx))}</p>
       </div>`;
     };
 
@@ -3002,27 +3222,23 @@ const cfg = {
                   ? `${ctx.S.passes} Player Pass pagado${ctx.S.passes > 1 ? "s" : ""}`
                   : "Player Pass al llegar o ya registrado";
         const extras = extrasList(ctx).reduce((acc, item) => acc + (ctx.S.food[item.id] || 0), 0);
-        const methodLabel =
-            ctx.S.form.method === "apple"
-                ? "Apple Pay"
-                : ctx.S.form.method === "google"
-                  ? "Google Pay"
-                  : ctx.S.form.method === "card"
-                    ? "Tarjeta"
-                    : "enlace de pago";
+        const isCard = ctx.S.form.method === "card";
+        const badge = ctx.S.demo ? "Vista de ejemplo" : isCard ? "Pago completado" : "Paylink enviado";
+        const mailTo = ctx.S.form.email || "tu correo";
+        const message = ctx.S.demo
+            ? "Vista de ejemplo: no se creó ninguna reserva ni se envió ningún enlace de pago."
+            : isCard
+              ? `Tu pago con tarjeta quedó registrado y te enviamos la confirmación a ${mailTo}.`
+              : `Te enviamos el enlace oficial de pago a ${mailTo}. Complétalo en los próximos 60 minutos para confirmar tu cancha.`;
         return `
       <section class="sr7-hero sr7-fadein">
         <div class="sr7-ok">${ic(I.check, 28, 3.2)}</div>
         ${titleHtml(ctx, "¡Tu reta está lista!")}
-        <p>${
-            ctx.S.demo
-                ? "Vista de ejemplo: no se creó ninguna reserva ni se envió ningún enlace de pago."
-                : `Te enviamos el enlace de pago (${esc(methodLabel)}) a ${esc(ctx.S.form.email || "tu correo")} y por WhatsApp.`
-        }</p>
+        <p>${esc(message)}</p>
       </section>
       <div class="sr7-ticket">
         <div class="sr7-ticket-top">
-          <div class="sr7-row"><span class="sr7-display" style="font-size:19px">${esc(expName(ctx))}</span><span class="sr7-badge sr7-badge-pink" style="font-size:12.5px;padding:6px 10px">${ctx.S.demo ? "Vista de ejemplo" : "Paylink enviado"}</span></div>
+          <div class="sr7-row"><span class="sr7-display" style="font-size:19px">${esc(expName(ctx))}</span><span class="sr7-badge sr7-badge-pink" style="font-size:12.5px;padding:6px 10px">${esc(badge)}</span></div>
           <div class="sr7-ticket-grid">
             <div><small>Fecha</small><b>${dateLabel(ctx.S.date)}</b></div>
             <div><small>Hora</small><b>${slot ? hm(slot.minutes) : ""}</b></div>
@@ -3110,10 +3326,15 @@ const cfg = {
       </div>`;
 
     const dFood = (ctx: Sr7Ctx): string => {
-        const card = (on: boolean, name: string, sub: string, price: string, ctl: string): string => `
+        const card = (
+            item: ExtraItem,
+            on: boolean,
+            price: string,
+            ctl: string,
+        ): string => `
         <div class="sr7-fcard ${on ? "sr7-on" : ""}">
-          <div class="sr7-fimg">${ic(I.burger, 34)}</div>
-          <div class="sr7-name">${esc(name)}</div><div class="sr7-sub">${esc(sub)}</div><div class="sr7-p">${price}</div>
+          <div class="sr7-fimg">${extraThumb(item, 34)}</div>
+          <div class="sr7-name">${esc(item.name)}</div><div class="sr7-sub">${esc(item.sub)}</div><div class="sr7-p">${price}</div>
           ${ctl}
         </div>`;
         const out: string[] = [];
@@ -3123,12 +3344,20 @@ const cfg = {
                 q > 0
                     ? `<div class="sr7-fqty">${stepper(ctx, "food", q, 0, item.max, `una orden de ${item.name}`, item.id)}</div>`
                     : `<button class="sr7-btn-out sr7-wide" data-act="food" data-d="1" data-id="${esc(item.id)}" aria-label="Agregar ${esc(item.name)}">Agregar</button>`;
-            out.push(card(q > 0, item.name, item.sub, money(item.price), ctl));
+            out.push(card(item, q > 0, money(item.price), ctl));
         });
-        if (!out.length) {
-            out.push(`<div class="sr7-empty">No hay extras disponibles por ahora.</div>`);
-        }
         return out.join("");
+    };
+
+    /**
+     * Rejilla de extras del escritorio. Si el slot no tiene extras (p. ej.
+     * "JUEGO ILIMITADO", que sólo trae el Player Pass) no se pinta una caja
+     * vacía: el passBox de arriba ya queda.
+     */
+    const dFoodHTML = (ctx: Sr7Ctx): string => {
+        if (ctx.loadingExtras) return `<div class="sr7-loading">Cargando extras…</div>`;
+        if (!extrasList(ctx).length) return "";
+        return `<div class="sr7-d-food">${dFood(ctx)}</div>`;
     };
 
     const dAside = (ctx: Sr7Ctx, mode: "build" | "pay"): string => {
@@ -3137,11 +3366,11 @@ const cfg = {
         const bad = expInvalid(ctx);
         const foot =
             mode === "pay"
-                ? "Pago seguro · Recibirás el enlace de pago por correo"
+                ? payNote(ctx)
                 : bad
                   ? `<span class="sr7-min-help" role="alert">${esc(minMsg(ctx))}</span>`
                   : sel
-                    ? "Pago seguro · Apple Pay, Google Pay o tarjeta"
+                    ? "Pago seguro · Enlace por correo o tarjeta en línea"
                     : "Elige fecha y horario para continuar";
         return `
       <aside class="sr7-d-aside">
@@ -3192,7 +3421,7 @@ const cfg = {
             <section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(3, "Fecha y horario", "Llega 20 min antes")}${datePicker(ctx)}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
             ${
                 ctx.cfg.showExtras
-                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(4, "Prepara tu reta", "Comida lista al llegar")}${dPass(ctx)}<div class="sr7-d-food">${ctx.loadingExtras ? `<div class="sr7-loading">Cargando extras…</div>` : dFood(ctx)}</div></section>`
+                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(4, "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
                     : ""
             }
           </main>
@@ -3234,6 +3463,38 @@ const cfg = {
       </div></div>`;
     };
 
+    /**
+     * Si la foto de un extra no carga (URL muerta o bloqueada), se sustituye
+     * por el icono semántico: nunca queda un hueco roto en la tarjeta.
+     */
+    const wireExtraImages = (ctx: Sr7Ctx): void => {
+        ctx.app
+            .querySelectorAll<HTMLImageElement>("img[data-sr7-img]")
+            .forEach((img: HTMLImageElement) => {
+                const fallback = img.dataset.sr7Fallback;
+                if (!fallback) return;
+                if (img.complete) {
+                    // Ya terminó de cargar: sin pixeles significa que falló.
+                    if (img.naturalWidth === 0) img.outerHTML = fallback;
+                    return;
+                }
+                img.addEventListener(
+                    "error",
+                    () => {
+                        img.outerHTML = fallback;
+                    },
+                    { once: true },
+                );
+                // Si la foto se queda colgada (CDN lento o bloqueado), el
+                // icono entra igual: nunca queda un recuadro vacío.
+                setTimeout(() => {
+                    if (img.isConnected && img.naturalWidth === 0) {
+                        img.outerHTML = fallback;
+                    }
+                }, 6000);
+            });
+    };
+
     const render = (ctx: Sr7Ctx, scrollTop = false): void => {
         const views: Record<number, string> = {
             1: v1(ctx),
@@ -3251,6 +3512,7 @@ const cfg = {
             ctx.S.expired ? expiredSheet(ctx) : ""
         }`;
         if (scrollTop && typeof window !== "undefined") window.scrollTo(0, 0);
+        wireExtraImages(ctx);
         if (ctx.S.expired) {
             (ctx.app.querySelector('[data-act="expired-ok"]') as HTMLElement | null)?.focus();
         }
@@ -3277,6 +3539,9 @@ const cfg = {
             void loadExtras(ctx);
         }
         void loadAvailability(ctx);
+        // El Card Element de Stripe tiene que seguir montado tras cada
+        // repintado del paso 4.
+        void syncStripe(ctx);
     };
 
     /* ================================================================
@@ -3406,6 +3671,11 @@ const cfg = {
                 saved.expired = true;
             }
             ctx.S = { ...initialState(), ...saved, centerDay: true };
+            // Sesiones viejas guardaban el método del prototipo ("apple",
+            // "google"): ahora sólo hay dos formas de pago.
+            if (ctx.S.form.method !== "paylink" && ctx.S.form.method !== "card") {
+                ctx.S.form.method = "paylink";
+            }
         } catch {
             /* estado corrupto: se empieza limpio */
         }
@@ -3449,8 +3719,252 @@ const cfg = {
         if (ctx.S.passes > 0) parts.push(`Player Pass: ${ctx.S.passes}`);
         if (ctx.S.form.bday) parts.push(`Cumpleaños: ${ctx.S.form.bday}`);
         if (ctx.S.form.promo) parts.push("Acepta promociones");
-        if (ctx.S.form.method) parts.push(`Método de pago: ${ctx.S.form.method}`);
+        if (ctx.S.form.method === "card") parts.push("Método de pago: tarjeta");
+        else if (ctx.S.form.method === "paylink") parts.push("Método de pago: enlace por correo");
         return parts.join(" | ");
+    };
+
+    /* ================================================================
+       Pago con tarjeta (Stripe vía SevenRooms)
+       ================================================================ */
+
+    /**
+     * Carga el SDK de Stripe una sola vez por página.
+     * El script se inserta en `<head>` y se reutiliza entre instancias.
+     */
+    const loadStripeJs = (): Promise<any> =>
+        new Promise((resolve, reject) => {
+            const w = window as any;
+            if (w.Stripe) {
+                resolve(w.Stripe);
+                return;
+            }
+            const fail = () =>
+                reject(new Error("No pudimos cargar el servicio de tarjeta."));
+            const existing = document.querySelector("script[data-sr7-stripe]");
+            if (existing) {
+                existing.addEventListener("load", () =>
+                    w.Stripe ? resolve(w.Stripe) : fail(),
+                );
+                existing.addEventListener("error", fail);
+                return;
+            }
+            const script = document.createElement("script");
+            script.src = "https://js.stripe.com/v3/";
+            script.async = true;
+            script.setAttribute("data-sr7-stripe", "1");
+            script.onload = () => (w.Stripe ? resolve(w.Stripe) : fail());
+            script.onerror = fail;
+            document.head.appendChild(script);
+        });
+
+    /**
+     * Color del tema resuelto en runtime: Stripe Elements vive en un iframe y
+     * no puede leer variables CSS, así que se le pasa el valor ya calculado
+     * de los tokens del bloque (nunca hex en el código).
+     *
+     * El valor se resuelve con un elemento de prueba porque
+     * `getPropertyValue` de una variable personalizada devuelve el token sin
+     * resolver (p. ej. "color-mix(...)"), y el parser de colores de Stripe
+     * no entiende `color-mix`.
+     */
+    const themeColor = (ctx: Sr7Ctx, name: string, fallback: string): string => {
+        try {
+            const probe = document.createElement("span");
+            probe.style.display = "none";
+            probe.style.color = `var(${name})`;
+            ctx.root.appendChild(probe);
+            const value = getComputedStyle(probe).color;
+            probe.remove();
+            return value || fallback;
+        } catch {
+            return fallback;
+        }
+    };
+
+    /**
+     * Prepara Stripe: pide el perfil de cobro de la sede al proxy local
+     * (el token de SevenRooms nunca sale del servidor; al navegador sólo
+     * llega la clave pública) y crea el Card Element.
+     */
+    const prepareStripe = async (ctx: Sr7Ctx): Promise<void> => {
+        const res = await fetch(
+            `/api/sevenrooms/venues/${encodeURIComponent(ctx.cfg.venueId)}/payments/payout-profile`,
+            { headers: { Accept: "application/json" } },
+        );
+        const json: any = await res.json().catch(() => null);
+        const profile = json?.data;
+        if (!res.ok || !profile?.sevenrooms_public_key) {
+            throw new Error(
+                json?.error || "No pudimos conectar con el servicio de pagos.",
+            );
+        }
+
+        const Stripe = await loadStripeJs();
+        let stripe: any = null;
+        // La cuenta conectada de Stripe (la de la sede) es lo correcto; si el
+        // navegador no la acepta se usa la clave pública sin cuenta.
+        if (profile.account_id) {
+            try {
+                stripe = Stripe(profile.sevenrooms_public_key, {
+                    stripeAccount: profile.account_id,
+                });
+            } catch {
+                stripe = null;
+            }
+        }
+        if (!stripe) stripe = Stripe(profile.sevenrooms_public_key);
+
+        const elements = stripe.elements();
+        const card = elements.create("card", {
+            style: {
+                base: {
+                    color: themeColor(ctx, "--sr7-text", "#ffffff"),
+                    fontSize: "16px",
+                    fontFamily: "inherit",
+                    "::placeholder": {
+                        color: themeColor(ctx, "--sr7-dim", "rgba(255,255,255,0.6)"),
+                    },
+                },
+                invalid: {
+                    color: themeColor(ctx, "--sr7-pink", "#f78cf2"),
+                },
+            },
+        });
+
+        ctx.stripe = { stripe, card, profile };
+    };
+
+    /** Monta (o remonta) el Card Element en el contenedor del paso 4. */
+    const mountStripe = (ctx: Sr7Ctx): void => {
+        const st = ctx.stripe;
+        if (!st?.card) return;
+        const container = ctx.app.querySelector(
+            `#sr7-stripe-card-${ctx.uid}`,
+        ) as HTMLElement | null;
+        if (!container) return;
+        if (ctx.stripeNode && ctx.stripeNode !== container) {
+            try {
+                st.card.unmount();
+            } catch {
+                /* ya estaba desmontado */
+            }
+            ctx.stripeNode = null;
+        }
+        if (!ctx.stripeNode) {
+            st.card.mount(container);
+            ctx.stripeNode = container;
+        }
+    };
+
+    /**
+     * Sincroniza el pago con el DOM: con el método "card" carga Stripe y
+     * monta el Card Element; con cualquier otro lo desmonta.
+     *
+     * Se llama al final de cada `render()` porque el paso 4 se repinta al
+     * cambiar de método y el Card Element debe seguir vivo.
+     */
+    const syncStripe = (ctx: Sr7Ctx): void => {
+        if (ctx.S.form.method !== "card") {
+            if (ctx.stripe?.card && ctx.stripeNode) {
+                try {
+                    ctx.stripe.card.unmount();
+                } catch {
+                    /* ya estaba desmontado */
+                }
+            }
+            ctx.stripeNode = null;
+            return;
+        }
+        const container = ctx.app.querySelector(`#sr7-stripe-card-${ctx.uid}`);
+        if (!container) return;
+        if (ctx.stripe?.card) {
+            mountStripe(ctx);
+            return;
+        }
+        if (ctx.stripeFailed || ctx.stripeLoading) return;
+        ctx.stripeLoading = prepareStripe(ctx)
+            .then(() => {
+                ctx.stripeFailed = false;
+                mountStripe(ctx);
+            })
+            .catch((error: any) => {
+                // No se reintenta en bucle: el error se muestra en el paso 4.
+                ctx.stripeFailed = true;
+                ctx.S.error =
+                    error?.message || "No pudimos cargar el formulario de tarjeta.";
+                render(ctx);
+            })
+            .finally(() => {
+                ctx.stripeLoading = null;
+            });
+    };
+
+    /**
+     * Actualiza el botón de pago SIN repintar el paso 4: el Card Element de
+     * Stripe vive en el DOM y un repintado lo destruiría a mediaconfirmación.
+     */
+    const setPayingUI = (ctx: Sr7Ctx, busy: boolean): void => {
+        ctx.app.querySelectorAll<HTMLElement>('[data-act="pay"]').forEach((btn) => {
+            btn.toggleAttribute("disabled", busy);
+            btn.innerHTML = busy
+                ? '<span class="sr7-spin"></span> Procesando tu pago…'
+                : payBtnLabel(ctx);
+        });
+    };
+
+    /**
+     * Cobra con tarjeta en línea y devuelve el id del PaymentIntent.
+     *
+     * 1. `POST /api/sevenrooms/venues/{id}/payments/begin-payment` con el
+     *    total en centavos → `client_secret`.
+     * 2. `stripe.confirmCardPayment` con los datos del huésped.
+     */
+    const payWithCard = async (ctx: Sr7Ctx, amount: number): Promise<string> => {
+        const st = ctx.stripe;
+        if (!st?.stripe || !st?.card) {
+            throw new Error(
+                "El formulario de tarjeta todavía no está listo. Elige el enlace por correo o espera un momento.",
+            );
+        }
+
+        const begin = await fetch(
+            `/api/sevenrooms/venues/${encodeURIComponent(ctx.cfg.venueId)}/payments/begin-payment`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ amount: Math.round(amount * 100) }),
+            },
+        );
+        const beginJson: any = await begin.json().catch(() => null);
+        if (!begin.ok || !beginJson?.data?.client_secret) {
+            throw new Error(
+                beginJson?.error || "No pudimos iniciar el pago con tarjeta.",
+            );
+        }
+
+        const result = await st.stripe.confirmCardPayment(
+            beginJson.data.client_secret,
+            {
+                payment_method: {
+                    card: st.card,
+                    billing_details: {
+                        name: ctx.S.form.name,
+                        email: ctx.S.form.email,
+                        phone: normalizePhone(ctx.S.form.phone),
+                    },
+                },
+            },
+        );
+
+        if (result?.error) {
+            throw new Error(result.error.message || "No pudimos procesar tu tarjeta.");
+        }
+        const intent = result?.paymentIntent;
+        if (!intent || intent.status !== "succeeded") {
+            throw new Error("Tu pago no se pudo completar. Intenta de nuevo.");
+        }
+        return String(intent.id);
     };
 
     const submitBooking = async (ctx: Sr7Ctx): Promise<void> => {
@@ -3472,33 +3986,61 @@ const cfg = {
 
         ctx.S.paying = true;
         ctx.S.error = "";
-        render(ctx);
+        // El botón se actualiza en el sitio (sin repintar el paso) para no
+        // destruir el Card Element de Stripe mientras se cobra.
+        setPayingUI(ctx, true);
 
         const slot = currentSlot(ctx);
         const [first, last] = splitName(ctx.S.form.name);
-        const upgrades = extrasList(ctx)
-            .filter((item) => (ctx.S.food[item.id] || 0) > 0)
-            .map((item) => ({
+        // Extras elegidos + los Player Pass con su id REAL de SevenRooms
+        // (`upgrade_id` del slot), para que los passes comprados en el
+        // stepper sí lleguen a la reserva.
+        const upgrades = buildBookingUpgrades(
+            extrasList(ctx).map((item: ExtraItem) => ({
                 id: item.id,
-                quantity: ctx.S.food[item.id] || 0,
                 price: item.price,
-            }));
+            })),
+            ctx.S.food,
+            playerPassUpsell(ctx),
+            ctx.S.passes,
+        );
 
-        const payload: BookingPayload = buildBookingPayload({
-            venue_id: ctx.cfg.venueId,
-            date: ctx.S.date ? dateKey(ctx.S.date) : "",
-            time: slot?.time ?? ctx.S.slotTime,
-            party_size: ctx.S.players,
-            first_name: first,
-            last_name: last,
-            email: ctx.S.form.email,
-            phone: normalizePhone(ctx.S.form.phone),
-            notes: buildNotes(ctx),
-            access_persistent_id: slot?.accessPersistentId ?? ctx.S.slotId ?? "",
-            upgrades,
-        });
+        const amount = total(ctx);
+        // "card" = tarjeta en línea (Stripe); cualquier otra cosa = enlace de
+        // pago por correo (paylink).
+        const isCard = ctx.S.form.method === "card";
 
         try {
+            let transactionId = "";
+            if (isCard) {
+                transactionId = await payWithCard(ctx, amount);
+            }
+
+            const payload: BookingPayload = buildBookingPayload({
+                venue_id: ctx.cfg.venueId,
+                date: ctx.S.date ? dateKey(ctx.S.date) : "",
+                time: slot?.time ?? ctx.S.slotTime,
+                party_size: ctx.S.players,
+                first_name: first,
+                last_name: last,
+                email: ctx.S.form.email,
+                phone: normalizePhone(ctx.S.form.phone),
+                notes: buildNotes(ctx),
+                access_persistent_id: slot?.accessPersistentId ?? "",
+                upgrades,
+                payment_mode: isCard ? "stripe" : "paylink",
+                transaction_id: transactionId,
+                subtotal: amount,
+                /**
+                 * Subtotal de la RESERVA (slot sin extras): es el valor que
+                 * SevenRooms valida en `payment_subtotal` (en centavos). Los
+                 * extras van aparte, así que NO se suman aquí.
+                 */
+                reservation_subtotal: slot ? slotBaseCost(slot, ctx.S.players) : 0,
+                venue_marketing_opt_in: ctx.S.form.promo,
+                send_client_email: !!ctx.S.form.email,
+            });
+
             const res = await fetch("/api/sevenrooms/book", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -3516,6 +4058,7 @@ const cfg = {
             }
             ctx.S.code =
                 json.code ||
+                json.reservation?.reservation_reference_code ||
                 json.reservation?.code ||
                 json.reservation?.unique_confirmation_prefix ||
                 json.reservation_id ||
@@ -3527,8 +4070,11 @@ const cfg = {
             ctx.S.paying = false;
             ctx.S.holdEnd = null;
             go(ctx, 5);
-        } catch {
-            ctx.S.error = "No pudimos conectar con el servidor de reservas. Intenta de nuevo.";
+        } catch (error: any) {
+            // El mensaje de Stripe (o del proxy) se muestra al huésped.
+            ctx.S.error =
+                error?.message ||
+                "No pudimos conectar con el servidor de reservas. Intenta de nuevo.";
             ctx.S.paying = false;
             render(ctx);
         }
@@ -3639,6 +4185,10 @@ const cfg = {
             uid: uidCounter,
             live: document.createElement("div"),
             lastAnnounced: "",
+            stripe: null,
+            stripeLoading: null,
+            stripeNode: null,
+            stripeFailed: false,
         };
         ctx.live.className = "sr7-sr-only";
         ctx.live.setAttribute("role", "status");
@@ -3806,6 +4356,17 @@ const cfg = {
                         el.classList.toggle("sr7-on", (el as HTMLElement).dataset.v === v);
                     });
                     ctx.app.querySelector("[data-sr7-pm-err]")?.classList.remove("sr7-show");
+                    // Muestra el panel del método elegido (info del enlace por
+                    // correo o formulario de tarjeta).
+                    ctx.app.querySelectorAll("[data-sr7-method-panel]").forEach((el) => {
+                        const panel = el as HTMLElement;
+                        panel.hidden = panel.dataset.sr7MethodPanel !== (ctx.S.form.method ?? "");
+                    });
+                    // El CTA cambia de texto según el método.
+                    ctx.app.querySelectorAll('[data-act="pay"]').forEach((el) => {
+                        el.innerHTML = payBtnLabel(ctx);
+                    });
+                    void syncStripe(ctx);
                     break;
                 }
                 case "refund":

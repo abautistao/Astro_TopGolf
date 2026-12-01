@@ -4,12 +4,14 @@ import type { APIRoute } from "astro";
 import { getSevenRoomsToken } from "../../../../../lib/sevenrooms";
 
 /**
- * Los ids de SevenRooms son alfanuméricos (a veces con guiones). Cualquier
- * otra cosa —`..`, `/`, `?`, `#`— se rechaza antes de tocar la API: sin esto
- * un id con traversing reescribe el path del upstream y la petición sale con
- * el token de SevenRooms.
+ * Los ids de SevenRooms son alfanuméricos (a veces con guiones o guiones
+ * bajos) y MUY largos: `venue_id` 68, `venue_group_id` 75,
+ * `upgrade_category` 108 y `upgrade` 120 caracteres. Por eso el límite es
+ * 256 y no 64. Cualquier otra cosa —`..`, `.`, `/`, `?`, `#`— se rechaza
+ * antes de tocar la API: sin esto un id con traversing reescribe el path
+ * del upstream y la petición sale con el token de SevenRooms.
  */
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
 
 export const GET: APIRoute = async ({ request, locals, params }) => {
   try {

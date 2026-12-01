@@ -53,12 +53,31 @@ export interface Upsell {
     id: string;
     name: string;
     description: string;
+    /**
+     * Foto del extra (URL que el navegador puede cargar).
+     *
+     * SevenRooms la publica en el upgrade (`preview_image_url`, y a veces
+     * `image_url`). Si la sede no tiene foto cargada queda VACÍA: el bloque
+     * dibuja entonces un icono semántico en vez de una imagen rota.
+     */
+    imageUrl: string;
     price: number;
     categoryId: string;
     categoryName: string;
     minQuantity: number;
     maxQuantity: number;
 }
+
+/**
+ * Tipo de extra (upgrade) para elegir el icono cuando SevenRooms no publica
+ * una foto del upgrade.
+ *
+ *  - "time":   tiempo de juego extra ("30 MINUTOS MAS DE JUEGO").
+ *  - "credit": crédito, boleto o pase ("PAGA $250 Y OBTEN $300").
+ *  - "drink":  barra y bebidas ("Barra Libre").
+ *  - "food":   comida, o lo que no se puede clasificar.
+ */
+export type UpsellKind = "time" | "credit" | "drink" | "food";
 
 export interface UpgradeCategory {
     id: string;
@@ -69,17 +88,41 @@ export interface UpgradeCategory {
     maxQuantityType: string;
 }
 
+/**
+ * Cómo se cobra el slot:
+ *  - "reservation": el costo es de la cancha/reserva COMPLETA (no se
+ *    multiplica por el número de jugadores). Ej. "30 min x $450" son
+ *    $450 por cancha, no $450 por persona.
+ *  - "person": el costo es POR PERSONA. Ej. "JUEGO ILIMITADO" son $299 c/u.
+ *
+ * SevenRooms lo publica en `availability` (`charge_type`) y en
+ * `calculate_prices`; el access_rule lo lleva como `cc_charge_type`.
+ */
+export type ChargeType = "reservation" | "person";
+
+/** Forma de pago elegida por el huésped en el paso 4. */
+export type PaymentMode = "paylink" | "stripe";
+
 export interface TimeSlot {
     /** `access_persistent_id` del slot: es lo que se manda al crear la reserva. */
     accessPersistentId: string;
-    /** Hora de inicio tal como la publica la API ("19:00"). */
+    /**
+     * Identificador único del slot dentro de la respuesta.
+     * La API real reutiliza el MISMO `access_persistent_id` para todos los
+     * horarios de una tarifa (p. ej. "30 min x $450") y ofrece varias tarifas
+     * a la misma hora (30 min y 60 min): con el id solo no se distinguen.
+     */
+    slotKey: string;
+    /** Hora de inicio tal como la publica la API ("19:00" o "3:00 PM"). */
     time: string;
     /** Minutos desde medianoche (para pintar la rejilla de horarios). */
     minutes: number;
     /** Duración en minutos de la reserva. */
     duration: number;
-    /** Costo por persona. */
+    /** Costo del slot (por persona o por reserva, según `chargeType`). */
     cost: number;
+    /** "reservation" (costo por cancha) | "person" (costo por persona). */
+    chargeType: ChargeType;
     /** "book" (reservable) | "request" (sólo solicitud). */
     type: string;
     /** El slot se puede reservar ahora mismo. */
@@ -90,11 +133,32 @@ export interface TimeSlot {
     policy: string;
     publicDescription: string;
     upsells: Upsell[];
+    /**
+     * Ids de `upgrade_category` que la API asigna a este slot
+     * (`upsell_categories`, o `access_rule.upsell_categories`).
+     *
+     * Acotan los extras de la tarifa: un access_rule ("30 min x $450",
+     * "JUEGO ILIMITADO") sólo ofrece las categorías que tiene asignadas, así
+     * que el catálogo completo de la sede (48 upgrades, incluyendo "Eventos")
+     * NO es lo que se puede ofrecer con el slot elegido.
+     */
+    upsellCategories: string[];
 }
 
 export interface AvailabilityGroup {
     id: string;
     name: string;
+}
+
+/**
+ * Grupo de horarios listo para pintar: una tarifa (duración + precio) con sus
+ * horas. La API real mete varias tarifas en un mismo turno, así que una tarifa
+ * se separa aunque comparta hora con otra.
+ */
+export interface SlotGroup {
+    id: string;
+    name: string;
+    slots: TimeSlot[];
 }
 
 export interface AvailabilityResult {
@@ -126,6 +190,28 @@ export interface BookingPayload {
     notes: string;
     access_persistent_id: string;
     upgrades: BookingUpgrade[];
+    /** "paylink" (enlace por correo) | "stripe" (tarjeta en línea). */
+    payment_mode?: PaymentMode;
+    /** Id del PaymentIntent de Stripe (sólo en modo "stripe"). */
+    transaction_id?: string;
+    /** Subtotal en pesos; el servidor lo convierte a centavos. */
+    subtotal?: number;
+    /**
+     * Subtotal de la RESERVA en pesos (el slot, SIN extras).
+     *
+     * SevenRooms valida `payment_subtotal` contra este valor (en centavos) y
+     * los extras van aparte, en `upgrade_inventories`: un slot de $800 con un
+     * extra de $49 sigue siendo 80000. El servidor lo recalcula con
+     * `calculate_prices`; este campo es sólo el respaldo cuando SevenRooms no
+     * puede calcular los precios.
+     */
+    reservation_subtotal?: number;
+    /** Cumpleaños del huésped en `YYYY-MM-DD` (opcional). */
+    birthday?: string;
+    /** Opt-in de promociones de la sede. */
+    venue_marketing_opt_in?: boolean;
+    /** SevenRooms envía el correo de confirmación al huésped. */
+    send_client_email?: boolean;
 }
 
 export interface BookingPayloadInput {
@@ -140,6 +226,13 @@ export interface BookingPayloadInput {
     notes?: string;
     access_persistent_id?: string;
     upgrades?: BookingUpgrade[];
+    payment_mode?: PaymentMode;
+    transaction_id?: string;
+    subtotal?: number;
+    reservation_subtotal?: number;
+    birthday?: string;
+    venue_marketing_opt_in?: boolean;
+    send_client_email?: boolean;
 }
 
 export interface AvailabilityQuery {
@@ -173,6 +266,110 @@ const asNumber = (value: unknown, fallback = 0): number => {
 
 const asBoolean = (value: unknown): boolean =>
     value === true || value === "true" || value === 1 || value === "1";
+
+/**
+ * Foto de un upgrade (extra).
+ *
+ * SevenRooms la publica en `preview_image_url` (URL absoluta) y, según la
+ * sede, en `image_url`. Sólo se acepta una URL que el navegador pueda
+ * cargar tal cual:
+ *
+ *  - `https://…` / `http://…` → se usa tal cual.
+ *  - `//…` (protocolo-relativa) → se le pega `https:`.
+ *  - `/…` (ruta del sitio) → se usa tal cual.
+ *
+ * `preview_image_url_key` es una LLAVE, no una URL ("venue/upgrade.png"): sin
+ * el CDN de la sede no se puede resolver, así que se ignora en vez de pintar
+ * una imagen rota (el bloque cae en el icono semántico).
+ */
+const readImageUrl = (raw: any): string => {
+    const candidates = [
+        asString(raw?.preview_image_url),
+        asString(raw?.image_url),
+        asString(raw?.preview_image_url_key),
+    ];
+    for (const value of candidates) {
+        if (!value) continue;
+        if (/^https?:\/\//i.test(value)) return value;
+        if (value.startsWith("//")) return `https:${value}`;
+        if (value.startsWith("/")) return value;
+    }
+    return "";
+};
+
+/**
+ * Lee el `charge_type` de un slot.
+ *
+ * La API lo publica en el slot (`charge_type`) y el access_rule que lo genera
+ * lo lleva como `cc_charge_type`. Si no viene ninguno se asume "person"
+ * (precio por persona), que es el comportamiento histórico del bloque.
+ */
+const readChargeType = (raw: any): ChargeType => {
+    const value =
+        asString(raw?.charge_type) || asString(raw?.access_rule?.cc_charge_type);
+    return value === "reservation" ? "reservation" : "person";
+};
+
+/** Lista de ids: sin vacíos y sin repetidos (el orden se respeta). */
+const uniqueIds = (values: unknown): string[] => {
+    if (!Array.isArray(values)) return [];
+    const out: string[] = [];
+    values.forEach((value) => {
+        const id = asString(value);
+        if (id && !out.includes(id)) out.push(id);
+    });
+    return out;
+};
+
+/**
+ * La API de SevenRooms manda descripciones en HTML (`<p id="isPasted" ...>`,
+ * `&nbsp;`, `<ul><li>...`). El frontend las pinta como texto plano escapado,
+ * así que aquí se quitan las etiquetas y se decodifican las entidades: si no,
+ * el usuario lee el markup crudo.
+ */
+const HTML_ENTITIES: Record<string, string> = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    nbsp: " ",
+    ensp: " ",
+    emsp: " ",
+    hellip: "…",
+    mdash: "—",
+    ndash: "–",
+};
+
+const decodeEntities = (value: string): string =>
+    value.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (match, code: string) => {
+        const fromCodePoint = (num: number): string =>
+            Number.isFinite(num) && num >= 0 && num <= 0x10ffff
+                ? String.fromCodePoint(num)
+                : match;
+        if (code.startsWith("#x") || code.startsWith("#X")) {
+            return fromCodePoint(parseInt(code.slice(2), 16));
+        }
+        if (code.startsWith("#")) {
+            return fromCodePoint(parseInt(code.slice(1), 10));
+        }
+        const named = HTML_ENTITIES[code.toLowerCase()];
+        return named ?? match;
+    });
+
+/** Quita el HTML de las descripciones de SevenRooms y deja texto legible. */
+export const stripHtml = (value: unknown): string => {
+    const raw = asString(value);
+    if (!raw) return "";
+    const withoutTags = raw
+        .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+        .replace(/<\/\s*(p|div|li|ul|ol|tr|h[1-6])\s*>/gi, "\n")
+        .replace(/<[^>]*>/g, " ");
+    return decodeEntities(withoutTags)
+        .replace(/[ \t\u00a0]+/g, " ")
+        .replace(/ *\n+ */g, "\n")
+        .trim();
+};
 
 const fetchJson = async (url: string): Promise<any> => {
     try {
@@ -278,14 +475,22 @@ export async function getVenue(venueId: string): Promise<Venue | null> {
 
 const normalizeExperience = (raw: any): Experience => ({
     id: asString(raw?.id),
-    name: asString(raw?.name) || asString(raw?.title),
-    description: asString(raw?.description),
+    // `title` es el nombre público de la experiencia y `name` el interno
+    // ("COMBO TRIPLETE DATE" vs "COMBO TRIPLETE PAREJA"): al usuario se le
+    // muestra el público.
+    name: asString(raw?.title) || asString(raw?.name),
+    description: stripHtml(raw?.description),
     offerType: asString(raw?.offer_type),
     defaultPartySize: asNumber(raw?.default_party_size, 1),
     heroImage: asString(raw?.hero_image?.raw_url_key) || asString(raw?.hero_image),
     durationMinutes: asNumber(raw?.duration),
     minPartySize: asNumber(raw?.min_party_size),
-    price: asNumber(raw?.price) || asNumber(raw?.thefork_price),
+    // La API real no manda `price`: el precio de referencia llega como texto
+    // en `price_description` (p. ej. "900").
+    price:
+        asNumber(raw?.price) ||
+        asNumber(raw?.thefork_price) ||
+        asNumber(raw?.price_description),
     badge: asString(raw?.badge),
     days: Array.isArray(raw?.days) ? raw.days.map((d: unknown) => asNumber(d)) : [],
 });
@@ -310,10 +515,37 @@ export async function getExperiences(venueId: string): Promise<Experience[]> {
  * Upgrades
  * ------------------------------------------------------------------ */
 
+/**
+ * Clasifica un extra por su nombre y descripción para elegir el icono
+ * cuando SevenRooms no publica foto.
+ *
+ * Antes TODOS los addons mostraban el mismo icono de hamburguesa, incluso
+ * "30 MINUTOS MAS DE JUEGO" o "PAGA $250 Y OBTEN $300".
+ */
+export const classifyUpsell = (
+    name: unknown,
+    description: unknown,
+): UpsellKind => {
+    const text = `${asString(name)} ${asString(description)}`.toLowerCase();
+    // Tiempo de juego extra (30 min, una hora más, game play…).
+    if (/minutos|hora|juego|game\s*play|tiempo/.test(text)) return "time";
+    // Crédito, boleto, pase o triplete (paga $250 y obtén $300…).
+    if (/cr[eé]dito|paga\s*\$|obt[eé]n|boleto|ticket|pass|membres|triplete/.test(text)) {
+        return "credit";
+    }
+    // Barra y bebidas.
+    if (/barra|cerveza|drink|bebida|copa|vino|agua|refresco/.test(text)) {
+        return "drink";
+    }
+    // Comida (y lo que no sepamos clasificar).
+    return "food";
+};
+
 const normalizeUpsell = (raw: any): Upsell => ({
     id: asString(raw?.upgrade_id) || asString(raw?.id),
     name: asString(raw?.name),
-    description: asString(raw?.description),
+    description: stripHtml(raw?.description),
+    imageUrl: readImageUrl(raw),
     price:
         asNumber(raw?.total_cost) ||
         asNumber(raw?.price) ||
@@ -370,6 +602,62 @@ export async function getUpgradeCategories(
 }
 
 /* ------------------------------------------------------------------ *
+ * Extras por slot (access_rule)
+ * ------------------------------------------------------------------ */
+
+/**
+ * El "Membresía Player Pass" llega como un upgrade más de la API
+ * (`category: "Membresía Player Pass"`), pero el bloque lo muestra en su
+ * propia caja con stepper. Hay que poder distinguirlo del resto.
+ */
+const PLAYER_PASS_PATTERN = /player\s*pass/i;
+
+/** ¿Este upgrade es el Player Pass (por nombre o por categoría)? */
+export const isPlayerPassUpsell = (upsell: Upsell): boolean =>
+    PLAYER_PASS_PATTERN.test(upsell?.name ?? "") ||
+    PLAYER_PASS_PATTERN.test(upsell?.categoryName ?? "");
+
+/** Primer upgrade del Player Pass de una lista (o `null` si no está). */
+export const findPlayerPassUpsell = (upsells: Upsell[]): Upsell | null => {
+    if (!Array.isArray(upsells)) return null;
+    for (const upsell of upsells) {
+        if (isPlayerPassUpsell(upsell)) return upsell;
+    }
+    return null;
+};
+
+/** Quita el Player Pass de la lista (ya tiene su propia caja en la UI). */
+export const withoutPlayerPass = (upsells: Upsell[]): Upsell[] =>
+    (Array.isArray(upsells) ? upsells : []).filter(
+        (u: Upsell) => !isPlayerPassUpsell(u),
+    );
+
+/**
+ * Decide qué categorías de extras se piden para el slot elegido.
+ *
+ * - Con `categorias_extra` configurado en el CMS: sólo esas categorías (y,
+ *   si el slot publica las suyas, la intersección con ellas).
+ * - Sin configurar: las categorías del propio slot (`upsell_categories`).
+ *
+ * Nunca se devuelve el catálogo completo de la sede: cada access_rule sólo
+ * ofrece las categorías que tiene asignadas.
+ */
+export const selectUpsellCategoryIds = (
+    configuredCategoryIds: string[],
+    slotCategoryIds: string[],
+): string[] => {
+    const configured = uniqueIds(configuredCategoryIds);
+    const slotCategories = uniqueIds(slotCategoryIds);
+    if (!configured.length) return slotCategories;
+    if (!slotCategories.length) return configured;
+    const intersection = configured.filter((id) => slotCategories.includes(id));
+    // Si el CMS configuró categorías que este slot no tiene, se respetan las
+    // del CMS: son la lista explícita del editor y nunca se amplía al
+    // catálogo completo de la sede.
+    return intersection.length ? intersection : configured;
+};
+
+/* ------------------------------------------------------------------ *
  * Availability
  * ------------------------------------------------------------------ */
 
@@ -382,12 +670,27 @@ const normalizeSlot = (
     const upsells = Array.isArray(raw?.upsells)
         ? raw.upsells.map(normalizeUpsell).filter((u: Upsell) => !!u.id)
         : [];
+    // Las categorías del slot acotan sus extras. La API las publica en el
+    // slot (`upsell_categories`) y, en algunas respuestas, dentro del
+    // `access_rule` que lo genera.
+    const slotCategories = uniqueIds(raw?.upsell_categories);
+    const upsellCategories = slotCategories.length
+        ? slotCategories
+        : uniqueIds(raw?.access_rule?.upsell_categories);
+    const accessPersistentId = asString(raw?.access_persistent_id);
+    const minutes = timeToMinutes(asString(raw?.time));
+    const duration = asNumber(raw?.duration);
     return {
-        accessPersistentId: asString(raw?.access_persistent_id),
+        accessPersistentId,
+        // La API real repite el `access_persistent_id` en todos los horarios de
+        // una misma tarifa y ofrece varias tarifas a la misma hora: la clave
+        // única se arma con tarifa + hora + duración.
+        slotKey: `${accessPersistentId}|${minutes}|${duration}`,
         time: asString(raw?.time),
-        minutes: timeToMinutes(asString(raw?.time)),
-        duration: asNumber(raw?.duration),
+        minutes,
+        duration,
         cost: asNumber(raw?.cost),
+        chargeType: readChargeType(raw),
         type,
         available: type === "book",
         groupId,
@@ -397,6 +700,7 @@ const normalizeSlot = (
             asString(raw?.public_time_slot_description) ||
             asString(raw?.public_description_title),
         upsells,
+        upsellCategories,
     };
 };
 
@@ -431,9 +735,103 @@ const normalizeAvailability = (
         });
     });
 
-    slots.sort((a: TimeSlot, b: TimeSlot) => a.minutes - b.minutes);
+    slots.sort((a: TimeSlot, b: TimeSlot) =>
+        a.minutes === b.minutes
+            ? a.duration - b.duration || a.cost - b.cost
+            : a.minutes - b.minutes,
+    );
 
     return { venueId, date, partySize, slots, groups, source };
+};
+
+/**
+ * Agrupa los slots en tarifas listas para pintar.
+ *
+ * La API real mete varias tarifas en el mismo turno (p. ej. "30 min x $450" y
+ * "60 min x $800" a las 3:00 pm) y comparte el `access_persistent_id` entre
+ * los horarios de una misma tarifa. Por eso la tarifa se identifica por:
+ *  - el `access_persistent_id`, cuando el turno lo repite (caso real);
+ *  - la descripción pública del slot (p. ej. "30 min x $450");
+ *  - la duración, cuando no hay descripción (turno con tarifa única).
+ * Con eso las horas de una tarjeta no se repiten y dos tarifas a la misma
+ * hora quedan en tarjetas distintas.
+ */
+export function groupSlotsByTariff(
+    result: AvailabilityResult | null,
+): SlotGroup[] {
+    if (!result) return [];
+
+    const groups: SlotGroup[] = [];
+
+    result.groups.forEach((group: AvailabilityGroup) => {
+        const slots = result.slots.filter((s: TimeSlot) => s.groupId === group.id);
+        if (!slots.length) return;
+
+        const counts = new Map<string, number>();
+        slots.forEach((s: TimeSlot) => {
+            const key = s.accessPersistentId || s.slotKey;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        });
+
+        const buckets = new Map<string, TimeSlot[]>();
+        const descriptions = new Map<string, string>();
+
+        slots.forEach((s: TimeSlot) => {
+            const idKey = s.accessPersistentId || s.slotKey;
+            const shared = (counts.get(idKey) ?? 0) > 1;
+            const key = shared
+                ? `id:${idKey}`
+                : s.publicDescription
+                  ? `desc:${s.duration}|${s.publicDescription}`
+                  : `dur:${s.duration}`;
+            const bucket = buckets.get(key);
+            if (bucket) bucket.push(s);
+            else buckets.set(key, [s]);
+            if (!descriptions.has(key)) {
+                descriptions.set(key, s.publicDescription || "");
+            }
+        });
+
+        buckets.forEach((tariffSlots: TimeSlot[], key: string) => {
+            const first = tariffSlots[0];
+            const split = key.startsWith("id:") || key.startsWith("desc:");
+            const name = split
+                ? descriptions.get(key) || `${first.duration} min`
+                : group.name;
+            groups.push({
+                id: `${group.id}::${key}`,
+                name,
+                slots: [...tariffSlots].sort(
+                    (a: TimeSlot, b: TimeSlot) => a.minutes - b.minutes,
+                ),
+            });
+        });
+    });
+
+    if (!groups.length && result.slots.length) {
+        groups.push({ id: "all", name: "Horarios", slots: result.slots });
+    }
+
+    return groups;
+}
+
+/**
+ * Precio que se cobra por un slot, según su `charge_type`.
+ *
+ *  - "reservation": el costo es de la cancha COMPLETA y NO se multiplica por
+ *    el número de jugadores (p. ej. "30 min x $450" → $450 para 4 personas).
+ *  - "person": el costo es POR PERSONA (p. ej. "JUEGO ILIMITADO" → $299 × N).
+ *
+ * Sin esto el bloque cobraba $450 × 4 = $1,800 en las canchas de 30/60 min.
+ */
+export const slotBaseCost = (slot: TimeSlot, partySize: number): number => {
+    const cost = Number(slot?.cost);
+    const base = Number.isFinite(cost) ? cost : 0;
+    if (!slot || slot.chargeType !== "reservation") {
+        const people = Number(partySize);
+        return base * (Number.isFinite(people) && people > 0 ? Math.floor(people) : 0);
+    }
+    return base;
 };
 
 /**
@@ -559,6 +957,8 @@ export function buildDummyUpsells(venueId: string, date: string): Upsell[] {
         id: `demo-up-${index + 1}`,
         name: item.name,
         description: item.description,
+        // El generador dummy no tiene fotos: el bloque dibuja el icono.
+        imageUrl: "",
         price: item.price + (seed % 3) * 10,
         categoryId: "demo-category",
         categoryName: "Comida y bebida",
@@ -588,12 +988,16 @@ export function buildDummyAvailability(
             for (let minutes = group.from; minutes <= group.to; minutes += group.step) {
                 const seed = hashString(`${venueId}|${date}|${minutes}`);
                 const time = `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+                const accessPersistentId = `demo-${date}-${minutes}`;
                 slots.push({
-                    accessPersistentId: `demo-${date}-${minutes}`,
+                    accessPersistentId,
+                    slotKey: `${accessPersistentId}|${minutes}|${group.duration}`,
                     time,
                     minutes,
                     duration: group.duration,
                     cost: group.cost + (seed % 3) * 25,
+                    // Las tarifas dummy son por persona (300/500 c/u).
+                    chargeType: "person",
                     type: "book",
                     // 1 de cada 5 slots aparece ocupado, como en el prototipo.
                     available: seed % 5 !== 0,
@@ -602,6 +1006,7 @@ export function buildDummyAvailability(
                     policy: "",
                     publicDescription: "",
                     upsells: buildDummyUpsells(venueId, date),
+                    upsellCategories: [],
                 });
             }
         });
@@ -697,14 +1102,30 @@ export function buildDummyExperiences(venueId: string): Experience[] {
  * ------------------------------------------------------------------ */
 
 /**
+ * La API real publica la hora en formato 12 h ("3:00 PM"); el endpoint de
+ * reserva la espera en 24 h ("15:00"), como el que usa el generador dummy.
+ */
+export const to24HourTime = (value: string): string => {
+    const raw = asString(value);
+    const match = raw.match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+    if (!match) return raw;
+    let hours = parseInt(match[1], 10);
+    const minutes = match[2];
+    const suffix = (match[3] || "").toLowerCase();
+    if (suffix === "pm" && hours < 12) hours += 12;
+    if (suffix === "am" && hours === 12) hours = 0;
+    return `${String(hours).padStart(2, "0")}:${minutes}`;
+};
+
+/**
  * Arma EXACTAMENTE el payload que espera `POST /api/sevenrooms/book`.
  * No se agregan ni se renombran llaves.
  */
 export function buildBookingPayload(input: BookingPayloadInput): BookingPayload {
-    return {
+    const payload: BookingPayload = {
         venue_id: asString(input.venue_id),
         date: asString(input.date),
-        time: asString(input.time),
+        time: to24HourTime(asString(input.time)),
         party_size: asNumber(input.party_size),
         first_name: asString(input.first_name),
         last_name: asString(input.last_name),
@@ -718,7 +1139,67 @@ export function buildBookingPayload(input: BookingPayloadInput): BookingPayload 
             price: asNumber(upgrade.price),
         })),
     };
+
+    // Los campos de pago son opcionales: sólo se mandan cuando el flujo los
+    // necesita (paylink por correo o tarjeta cobrada con Stripe).
+    if (input.payment_mode) payload.payment_mode = input.payment_mode;
+    if (input.transaction_id) payload.transaction_id = asString(input.transaction_id);
+    if (input.subtotal !== undefined && input.subtotal !== null) {
+        payload.subtotal = asNumber(input.subtotal);
+    }
+    if (input.reservation_subtotal !== undefined && input.reservation_subtotal !== null) {
+        payload.reservation_subtotal = asNumber(input.reservation_subtotal);
+    }
+    if (input.birthday) payload.birthday = asString(input.birthday);
+    if (input.venue_marketing_opt_in !== undefined && input.venue_marketing_opt_in !== null) {
+        payload.venue_marketing_opt_in = !!input.venue_marketing_opt_in;
+    }
+    if (input.send_client_email !== undefined && input.send_client_email !== null) {
+        payload.send_client_email = !!input.send_client_email;
+    }
+
+    return payload;
 }
+
+/**
+ * Arma la lista `upgrades[]` de la reserva.
+ *
+ *  - Los extras elegidos con cantidad > 0 (id y precio del catálogo).
+ *  - El Player Pass, si el usuario compró, con el id REAL de SevenRooms
+ *    (`upgrade_id` del slot) y su precio real: sin él, los passes comprados
+ *    en el stepper no llegaban a la reserva.
+ */
+export const buildBookingUpgrades = (
+    items: Array<{ id: string; price: number }>,
+    quantities: Record<string, number>,
+    playerPass: Upsell | null,
+    passes: number,
+): BookingUpgrade[] => {
+    const out: BookingUpgrade[] = [];
+    (Array.isArray(items) ? items : []).forEach((item) => {
+        const quantity = Math.max(
+            0,
+            Math.floor(Number(quantities?.[item.id]) || 0),
+        );
+        if (quantity <= 0) return;
+        out.push({
+            id: asString(item.id),
+            quantity,
+            price: asNumber(item.price),
+        });
+    });
+    const passQuantity = Math.max(0, Math.floor(Number(passes) || 0));
+    // Sin upgrade real no se inventa un id: el endpoint de reserva rechaza
+    // los ids que no están en el catálogo de la sede.
+    if (playerPass?.id && passQuantity > 0) {
+        out.push({
+            id: asString(playerPass.id),
+            quantity: passQuantity,
+            price: asNumber(playerPass.price),
+        });
+    }
+    return out;
+};
 
 /* ------------------------------------------------------------------ *
  * Detección de credenciales

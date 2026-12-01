@@ -4,12 +4,14 @@ import type { APIRoute } from "astro";
 import { getSevenRoomsToken } from "../../../../../lib/sevenrooms";
 
 /**
- * Los ids de SevenRooms son alfanuméricos (a veces con guiones). Cualquier
- * otra cosa —`..`, `/`, `?`, `#`— se rechaza antes de tocar la API: sin esto
- * un id con traversing reescribe el path del upstream y la petición sale con
- * el token de SevenRooms.
+ * Los ids de SevenRooms son alfanuméricos (a veces con guiones o guiones
+ * bajos) y MUY largos: `venue_id` 68, `venue_group_id` 75,
+ * `upgrade_category` 108 y `upgrade` 120 caracteres. Por eso el límite es
+ * 256 y no 64. Cualquier otra cosa —`..`, `.`, `/`, `?`, `#`— se rechaza
+ * antes de tocar la API: sin esto un id con traversing reescribe el path
+ * del upstream y la petición sale con el token de SevenRooms.
  */
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
 
 export const GET: APIRoute = async ({ request, locals, params }) => {
   try {
@@ -37,6 +39,15 @@ export const GET: APIRoute = async ({ request, locals, params }) => {
     incoming.searchParams.forEach((value, key) => {
       upstream.searchParams.append(key, value);
     });
+
+    // SevenRooms exige la ventana horaria: si el cliente no la manda, se
+    // consulta el día completo (la API responde 400 "Missing arg start_time").
+    if (!upstream.searchParams.has("start_time")) {
+      upstream.searchParams.set("start_time", "00:00");
+    }
+    if (!upstream.searchParams.has("end_time")) {
+      upstream.searchParams.set("end_time", "23:59");
+    }
 
     const res = await fetch(upstream, {
       headers: { Authorization: token },
