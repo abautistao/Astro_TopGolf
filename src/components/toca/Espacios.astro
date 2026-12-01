@@ -9,6 +9,7 @@ interface Props {
     subtituloHtmlTag?: string | null;
     color_fondo_override?: string | null;
     cards?: any[];
+    titulo_outline: string
 }
 
 const {
@@ -17,18 +18,30 @@ const {
     tituloHtmlTag = null,
     subtituloHtmlTag = null,
     color_fondo_override = null,
-    cards = []
+    cards = [],
+    titulo_outline
 } = Astro.props;
 ---
 
-<section class="espacios" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
-    <div class="contenedor">
-        <TituloSeccion
+<section class="espacios py-12" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
+    <div class="container mx-auto px-4 md:px-0">
+        
+        {
+            titulo_seccion && (
+                <tituloHtmlTag class="text-center font-(family-name:--font-titling-gothic-fb-extended-bold) text-[26px] md:text-[40px] text-(--accent-feedback-strong)">
+                    {titulo_outline && <span class="title-outline text-transparent block">{titulo_outline}</span>}
+                    <span class="text-center titulo-sesion-linea titulo-sesion-linea--solida block">{titulo_seccion}</span>
+                </tituloHtmlTag>
+            )
+        }
+
+        {subtitulo && <subtituloHtmlTag class="text-center font-(family-name:--font-sharp-sans-medium) block text-lg text-(--accent-feedback-strong)">{subtitulo}</subtituloHtmlTag>}
+        <!-- <TituloSeccion
             titulo={titulo_seccion}
             subtitulo={subtitulo}
             tituloTag={tituloHtmlTag}
             subtituloTag={subtituloHtmlTag}
-        />
+        /> -->
 
         <div class="grid">
             {Array.isArray(cards) && cards.map((card) => <CardEspacio {...card} />)}
@@ -47,6 +60,9 @@ const {
         margin: 0 auto;
     }
 
+    .title-outline {
+        -webkit-text-stroke: 2px #FF85FF;
+    }
     .grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

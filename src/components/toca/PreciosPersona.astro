@@ -25,21 +25,28 @@ const {
 } = Astro.props;
 ---
 
-<section class="precios-persona" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
-    <div class="precios-persona-contenedor">
-        <div class="precios-persona-cabecera flex! flex-col! gap-6! md:flex-row! md:items-end! md:justify-between!">
-            <TituloSeccion
-                titulo={titulo_seccion}
-                subtitulo={subtitulo}
-                tituloTag={tituloHtmlTag}
-                subtituloTag={subtituloHtmlTag}
-            />
-
+<section class="precios-persona py-12" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
+    <div class="container mx-auto px-4 md:px-0">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end w-full">
+            <div class="titulo-sesion md:col-span-2 text-(--surface-brand-primary)">
+                {
+                    titulo_seccion && (
+                        <tituloHtmlTag class="font-(family-name:--font-titling-gothic-fb-extended-bold) text-[26px] md:text-[40px]  text-(--accent-feedback-strong)">
+                            {subtitulo && <span class="title-outline text-transparent block">{subtitulo}</span>}
+                            <span class="titulo-sesion-linea titulo-sesion-linea--solida">{titulo_seccion}</span>
+                            
+                        </tituloHtmlTag>
+                    )
+                }
+            </div>
+            <div></div>
             {
                 texto_enlace && (
-                    <a href={url_enlace || "#"} class="precios-persona-enlace">
-                        {texto_enlace}
-                    </a>
+                    <div class="">
+                        <a href={url_enlace || "#"} class="precios-persona-enlace">
+                            {texto_enlace}
+                        </a>
+                    </div>
                 )
             }
         </div>
@@ -56,22 +63,29 @@ const {
         padding: 3rem 1rem 4rem;
     }
 
-    .precios-persona-contenedor {
-        max-width: 1440px;
-        margin: 0 auto;
-    }
-
     .precios-persona-cabecera {
         align-items: flex-start;
     }
 
     .precios-persona-enlace {
-        display: inline-block;
+        display: block;
+        text-align: center;
+        border: 3px solid var(--brand-interactive-base);
+        background: transparent;
+        color: var(--accent-feedback-strong);
         font-family: var(--font-titling-gothic-fb-extended-bold);
-        color: var(--neutral-text-inverted);
-        text-decoration: underline;
         text-transform: uppercase;
-        font-size: 0.95rem;
+        font-size: .7rem;
+        line-height: 1;
+        padding: 0.85rem 0.5rem;
+        margin-top: auto;
+        box-shadow: 4px 4px 0 0 var(--brand-interactive-base);
+        transition: transform 0.2s ease;
+        margin: 0 auto;
+    }
+
+    .precios-persona-enlace:hover {
+        transform: translate(-2px, -2px);
     }
 
     .precios-persona-grid {
@@ -81,6 +95,9 @@ const {
         margin-top: 3rem;
     }
 
+    .title-outline {
+        -webkit-text-stroke: 2px #FF85FF;
+    }
     @media (min-width: 768px) {
         .precios-persona-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));

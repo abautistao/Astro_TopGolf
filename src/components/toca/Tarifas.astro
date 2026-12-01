@@ -4,6 +4,7 @@
 // El sufijo "!" se reserva para las utilidades de Tailwind del markup.
 import TituloSeccion from "./cards/TituloSeccion.astro";
 import CardTarifa from "./cards/Tarifa.astro";
+import { stringifyRichText } from "../../lib/strapi";
 
 interface Props {
     titulo_seccion?: string;
@@ -12,6 +13,7 @@ interface Props {
     subtituloHtmlTag?: string | null;
     color_fondo_override?: string | null;
     cards?: any[];
+    description: any[]
 }
 
 const {
@@ -20,18 +22,29 @@ const {
     tituloHtmlTag = null,
     subtituloHtmlTag = null,
     color_fondo_override = null,
-    cards = []
+    cards = [],
+    description
 } = Astro.props;
 ---
 
-<section class="tarifas" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
-    <div class="contenedor">
-        <TituloSeccion
-            titulo={titulo_seccion}
-            subtitulo={subtitulo}
-            tituloTag={tituloHtmlTag}
-            subtituloTag={subtituloHtmlTag}
-        />
+<section class="tarifas py-12" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
+    <div class="container mx-auto px-4 md:px-0">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end w-full">
+            <div class="titulo-sesion col-span-3 text-(--surface-brand-primary)">
+                {subtitulo && <subtituloHtmlTag class="font-(family-name:--font-sharp-sans-bold) block text-md  text-(--brand-interactive-base)">{subtitulo}</subtituloHtmlTag>}
+                {
+                    titulo_seccion && (
+                        <tituloHtmlTag class="font-(family-name:--font-titling-gothic-fb-extended-bold) text-[26px] md:text-[40px]  text-(--accent-feedback-strong)">
+                            <span class="titulo-sesion-linea titulo-sesion-linea--solida">{titulo_seccion}</span>
+                        </tituloHtmlTag>
+                    )
+                }
+            </div>
+
+            {description && (
+                <div set:html={stringifyRichText(description)} class="font-(family-name:--font-sharp-sans-medium) col-span-1 text-(--accent-feedback-strong)"></div>
+            )}
+        </div>
 
         <div class="grid grid-cols-1! md:grid-cols-2! xl:grid-cols-3!">
             {Array.isArray(cards) && cards.map((card) => <CardTarifa {...card} />)}
