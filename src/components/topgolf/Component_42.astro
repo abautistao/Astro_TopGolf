@@ -32,9 +32,10 @@ interface Props {
     submitUrl?: string;
     submitButton?: Boton;
     nivel_heading?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+    auto_guardar?: boolean;
 }
 
-const { title, description, fields, submitUrl, submitButton, nivel_heading } = Astro.props;
+const { title, description, fields, submitUrl, submitButton, nivel_heading, auto_guardar } = Astro.props;
 
 // Mock Data for development/fallback
 const mockFields: FormField[] = [
@@ -282,73 +283,124 @@ const HeadingTag = getHeadingTag(nivel_heading);
         cursor: pointer;
     }
 </style>
-<script define:vars={{ submitUrl }} >
-    const form = document.getElementById("events-form");
-    const messageDiv = document.getElementById("form-message");
+<script define:vars={{ submitUrl, auto_guardar }}>
+  const form = document.getElementById("events-form");
+  const messageDiv = document.getElementById("form-message");
 
-    if (form) {
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const formData = new FormData(form);
-            const submitButton = form.querySelector(
-                'button[type="submit"]',
-            );
+  if (form) {
+    // 1. Generar un ID nuevo en cada carga de página (si recarga o vuelve, crea fila nueva)
+    let sessionId = crypto.randomUUID();
 
-            // Loading state
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = "Enviando...";
-                submitButton.classList.add("opacity-60", "cursor-not-allowed")
-            }
+    let debounceTimer;
+    let isSubmitting = false;
 
-            if (messageDiv) {
-                messageDiv.classList.add("hidden");
-                messageDiv.textContent = "";
-                messageDiv.className =
-                    "col-span-1 md:col-span-2 text-md mt-4 text-center font-semibold hidden";
-            }
-
-            try {
-                const response = await fetch(submitUrl, {
-                    method: "POST",
-                    body: formData,
-                });
-
-                const data = await response.json();
-
-                if (response.ok) {
-                    if (messageDiv) {
-                        messageDiv.textContent =
-                            "¡Gracias por contactarse! Hemos recibido tus datos.";
-                        messageDiv.classList.remove("hidden");
-                        messageDiv.classList.add("text-green-400");
-                    }
-                    form.reset();
-
-                    setTimeout(() => {
-                        messageDiv.classList.add("col-span-1","md:col-span-2", "mt-4", "text-center", "text-md", "font-semibold", "text-green-400", "hidden");
-                    }, 3000);
-                } else {
-                    throw new Error(
-                        data.message || "Error al enviar el formulario",
-                    );
-                }
-            } catch (error) {
-                if (messageDiv) {
-                    messageDiv.textContent =
-                        error instanceof Error
-                            ? error.message
-                            : "Ocurrió un error inesperado. Por favor, intenta de nuevo.";
-                    messageDiv.classList.remove("hidden");
-                    messageDiv.classList.add("text-red-400");
-                }
-            } finally {
-                if (submitButton) {
-                submitButton.disabled = false;
-                submitButton.textContent = "Enviar";
-                submitButton.classList.remove("opacity-60", "cursor-not-allowed")
-            }
-            }
-        });
+    function getPayload(estado) {
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+      payload.sessionId = sessionId;
+      payload.Estado = estado;
+      return JSON.stringify(payload);
     }
+
+    async function autoSave() {
+      if (!auto_guardar || isSubmitting) return;
+
+      const formData = new FormData(form);
+      const hasData = Array.from(formData.values()).some((val) => String(val).trim() !== "");
+      if (!hasData) return;
+
+      try {
+        await fetch(submitUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: getPayload("Borrador (Escribiendo)"),
+        });
+      } catch (err) {
+        console.warn("Autoguardado en espera de conexión...", err);
+      }
+    }
+
+    if (auto_guardar) {
+      form.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(autoSave, 1500);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && !isSubmitting) {
+          const formData = new FormData(form);
+          const hasData = Array.from(formData.values()).some((val) => String(val).trim() !== "");
+          if (hasData) {
+            navigator.sendBeacon(submitUrl, getPayload("Abandonado"));
+          }
+        }
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      isSubmitting = true;
+
+      const submitButton = form.querySelector('button[type="submit"]');
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Enviando...";
+        submitButton.classList.add("opacity-60", "cursor-not-allowed");
+      }
+
+      if (messageDiv) {
+        messageDiv.className =
+          "col-span-1 md:col-span-2 text-md mt-4 text-center font-semibold hidden";
+        messageDiv.textContent = "";
+      }
+
+      try {
+        const response = await fetch(submitUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: getPayload("Enviado"),
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === "success") {
+          if (messageDiv) {
+            messageDiv.textContent =
+              "¡Gracias por contactarse! Hemos recibido tus datos.";
+            messageDiv.classList.remove("hidden");
+            messageDiv.classList.add("text-green-400");
+          }
+
+          form.reset();
+
+          // Genera un nuevo ID por si vuelve a llenar el formulario sin recargar
+          sessionId = crypto.randomUUID();
+
+          setTimeout(() => {
+            if (messageDiv) messageDiv.classList.add("hidden");
+          }, 3000);
+        } else {
+          throw new Error(data.error || data.message || "Error al enviar el formulario");
+        }
+      } catch (error) {
+        if (messageDiv) {
+          messageDiv.textContent =
+            error instanceof Error
+              ? error.message
+              : "Ocurrió un error inesperado. Por favor, intenta de nuevo.";
+          messageDiv.classList.remove("hidden");
+          messageDiv.classList.add("text-red-400");
+        }
+      } finally {
+        isSubmitting = false;
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "Enviar";
+          submitButton.classList.remove("opacity-60", "cursor-not-allowed");
+        }
+      }
+    });
+  }
 </script>
