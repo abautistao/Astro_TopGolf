@@ -18,8 +18,8 @@ const headerData = data || (await getHeaderData());
 const strapiLogo = getStrapiUrl(headerData?.logo);
 const logoUrl = strapiLogo || defaultLogoImg.src;
 const logoMobileUrl = getStrapiUrl(headerData?.logo_mobile) || logoUrl;
-const textoHorario = headerData?.texto_horario || "";
-const textoTel = headerData?.texto_telefono || "";
+const textoHorario = headerData?.textoHorario || "";
+const textoTel = headerData?.textoTel || "";
 // --- Usamos links_multiples ---
 
 // --- Menú Derecho (Links normales) ---
