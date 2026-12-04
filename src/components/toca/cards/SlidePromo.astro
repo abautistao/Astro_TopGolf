@@ -52,17 +52,19 @@ const SubtituloTag = resolverTag(subtituloTag, "p");
 
         {
             precio && (
-                <div class="slide-precio">
-                    {etiqueta_precio && <span class="slide-precio-etiqueta">{etiqueta_precio}</span>}
-                    <span class="slide-precio-valor">{precio}</span>
-                    {unidad_precio && <span class="slide-precio-unidad">{unidad_precio}</span>}
+                <div class="slide-precio flex mx-auto md:mx-0 flex-col md:flex-row ">
+                    {etiqueta_precio && <span class="slide-precio-etiqueta text-base">{etiqueta_precio}</span>}
+                    <div class="flex">
+                        <span class="slide-precio-valor">{precio}</span>
+                        {unidad_precio && <span class="slide-precio-unidad">{unidad_precio}</span>}
+                    </div>
                 </div>
             )
         }
 
         {
             (texto_boton || texto_boton_secundario) && (
-                <div class="slide-botones">
+                <div class="slide-botones mx-auto md:mx-0">
                     {texto_boton && (
                         <a href={url_boton || "#"} class="slide-boton slide-boton--principal">
                             {texto_boton}
@@ -137,8 +139,6 @@ const SubtituloTag = resolverTag(subtituloTag, "p");
 
     /* Pastilla de precio: etiqueta mint, valor rosa y unidad oscura con borde mint. */
     .slide-precio {
-        display: flex;
-        align-items: stretch;
         margin-top: 1.5rem;
         border: 2px solid var(--brand-interactive-base);
         font-family: var(--font-titling-gothic-fb-extended-bold);
@@ -149,7 +149,6 @@ const SubtituloTag = resolverTag(subtituloTag, "p");
     .slide-precio-etiqueta {
         background: var(--brand-interactive-base);
         padding: 0.6rem 0.9rem;
-        font-size: 1.15rem;
         display: flex;
         align-items: center;
     }
@@ -157,7 +156,6 @@ const SubtituloTag = resolverTag(subtituloTag, "p");
     .slide-precio-valor {
         background: var(--surface-brand-secondary);
         padding: 0.6rem 0.9rem;
-        font-size: 1.75rem;
         line-height: 1;
         display: flex;
         align-items: center;
@@ -167,7 +165,6 @@ const SubtituloTag = resolverTag(subtituloTag, "p");
         background: var(--surface-brand-primary);
         color: var(--neutral-text-inverted);
         padding: 0.6rem 0.9rem;
-        font-size: 0.8rem;
         display: flex;
         align-items: center;
     }
