@@ -44,6 +44,7 @@ export interface Props {
     badge_text_color?: string
     badge_color_background?: string
     hero_card_columns?: string
+    hero_padding_top?: string
 }
 
 const {
@@ -72,18 +73,20 @@ const {
     badge_subtitle,
     badge_text_color,
     badge_color_background,
-    hero_card_columns
+    hero_card_columns,
+    hero_padding_top
 } = Astro.props;
 
 const isVideo = (url: string) => {
     return url?.match(/\.(mp4|webm|ogg)$/i);
 };
 
+const paddingTop = hero_padding_top || '10.5rem';
 ---
 
 <section 
-    class="hero bg-(--surface-brand-primary) py-12 md:py-12 overflow-hidden"
-    style={color_fondo ? `background-color: ${color_fondo}` : ""}
+    class="hero bg-(--surface-brand-primary) py-12 md:pb-12 overflow-hidden"
+    style={color_fondo ? `background-color: ${color_fondo};padding-top: ${paddingTop}` : ""}
 >
     <div class="container mx-auto px-4 md:px-0">
         <div 

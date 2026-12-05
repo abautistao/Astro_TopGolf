@@ -39,7 +39,7 @@ const esAssetLocal = Boolean(imagen?.src);
         <span class="plan-precio">{precio}</span>
     </header>
 
-    {badge && <span class="plan-badge">{badge}</span>}
+    {badge && <span class="plan-badge border-3 border-(--surface-brand-primary)">{badge}</span>}
 
     <div class="plan-foto">
         {esAssetLocal ? (
@@ -127,7 +127,7 @@ const esAssetLocal = Boolean(imagen?.src);
 
     .plan-badge {
         position: absolute;
-        top: -0.85rem;
+        top: -1.25rem;
         right: 2.5rem;
         z-index: 2;
         transform: rotate(-8deg);

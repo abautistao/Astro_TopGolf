@@ -97,6 +97,7 @@ const lista = Array.isArray(tabs) ? tabs : [];
 
     .cabecera {
         display: flex;
+        flex-direction: column;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
@@ -193,6 +194,7 @@ const lista = Array.isArray(tabs) ? tabs : [];
         /* Titulo a la izquierda y tabs a la derecha, siempre en la misma fila. */
         .cabecera {
             flex-wrap: nowrap;
+            flex-direction: row;
             gap: 2rem;
         }
 
