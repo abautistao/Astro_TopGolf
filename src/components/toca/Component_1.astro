@@ -13,6 +13,7 @@ interface Props {
     image_mobile: any;
     social: any;
     boton: Boton | null;
+    hero_padding_top: string
 }
 
 const {
@@ -28,7 +29,8 @@ const {
             icon: "version_1",
         },
     ],
-    boton = null
+    boton = null,
+    hero_padding_top
 } = Astro.props;
 
 const tituloMostrar = titulo || "TÍTULO DE EJEMPLO";
@@ -60,9 +62,12 @@ const wordInterval = 0.4;     // Tiempo ENTRE cada palabra
 
 // Calculamos cuándo debe aparecer todo el bloque de contenido (descripción + botón + iconos)
 const delayDescripcion = startDelay + (palabras.length * wordInterval) + 0.5;
+
+const paddingTop = hero_padding_top || '10.5rem';
 ---
 
 <section
+    style=`padding-top: ${paddingTop}`
     class="w-full bg-[var(--surface-brand-primary)] min-h-[700px] lg:h-[95vh] flex items-center justify-center overflow-hidden p-0 lg:pl-4"
 >
     <div class="flex flex-col lg:flex-row w-full h-full items-stretch 2xl:w-[85%] 2xl:max-w-[1800px]">
