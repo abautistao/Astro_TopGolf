@@ -5,18 +5,22 @@ export interface Props {
     color_fondo?: string;
     description?: any[];
     description_color?: any[];
+    padding_top?: string;
 }
 
 const {
     color_fondo,
     description,
-    description_color
+    description_color,
+    padding_top
 } = Astro.props;
+
+const paddingTop = padding_top || '10.5rem';
 ---
 
 <section 
     class="cta bg-(--brand-interactivr-base) py-4 overflow-hidden"
-    style={color_fondo ? `background-color: ${color_fondo}` : ""}
+    style={color_fondo ? `background-color: ${color_fondo};padding-top: ${paddingTop}` : ""}
 >
     <div class="container mx-auto px-4 md:px-0">
         {description && (
