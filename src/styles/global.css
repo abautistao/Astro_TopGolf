@@ -11,6 +11,14 @@
 }
 
 @font-face {
+    font-family: 'Titling Gothic FB Skyline';
+    src: url('/fonts/Titling-Gothic-FB/Titling Gothic FB Skyline Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
     font-family: 'SharpSans-Bold';
     src: url('/fonts/Sharp-Sans/SharpSans-Bold.woff2') format('woff2');
     font-weight: 700;
@@ -91,6 +99,7 @@
     --font-sharp-sans-bold-italic: 'SharpSans-BoldItalic', sans-serif;
     --font-sharp-sans-medium: 'SharpSans-Medium', sans-serif;
     --font-bebas-neue: "Bebas Neue", sans-serif;
+    --font-titling-gothic-fb-skyline: 'Titling Gothic FB Skyline', sans-serif;
 
 
     /* Blu Typography */

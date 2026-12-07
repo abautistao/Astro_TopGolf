@@ -45,6 +45,7 @@ export interface Props {
     badge_color_background?: string
     hero_card_columns?: string
     hero_padding_top?: string
+    badge_image: StrapiMedia
 }
 
 const {
@@ -74,7 +75,8 @@ const {
     badge_text_color,
     badge_color_background,
     hero_card_columns,
-    hero_padding_top
+    hero_padding_top,
+    badge_image
 } = Astro.props;
 
 const isVideo = (url: string) => {
@@ -105,7 +107,7 @@ const paddingTop = hero_padding_top || '10.5rem';
                 )}
     
                 {title && (
-                    <h1 class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--neutral-text-inverted)] text-[26px] md:text-[40px] font-bold md:font-black uppercase leading-tight md:leading-[1.2]"
+                    <h1 class="font-(family-name:--font-titling-gothic-fb-skyline)! text-(--neutral-text-inverted)] text-5xl md:text-7xl  uppercase leading-tigh  md:leading-[1.2]"
                         style={title_color ? `color: ${title_color}`: 'color: #F7F8FC'}
                         >
                         {outline_title && (
@@ -185,9 +187,19 @@ const paddingTop = hero_padding_top || '10.5rem';
                         {badge_title && (
                             <div class="absolute -bottom-1 -left-1 md:-bottom-8 md:-left-8 rotate-4 hero-badge min-w-35 text-center p-2 font-(family-name:--font-sharp-sans-bold) bg-(--surface-brand-primary)" style={badge_color_background ? `background-color: ${badge_color_background}` : ""}>
                                 <p class="text-xs" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_title}</p>
-                                <p class="text-lg" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_texto}</p>
+                                <p class="text-lg font-(family-name:--font-titling-gothic-fb-condensed)" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_texto}</p>
                                 <p class="text-xs" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_subtitle}</p>
                             </div>
+                        )}
+
+                        {badge_image && (
+                            <Image
+                                src={getStrapiUrl(badge_image)}
+                                alt={title || "TOCA Social badge"}
+                                class="w-full"
+                                inferSize={true}
+                                loading="eager"
+                            />
                         )}
                     </div>
                 )}
