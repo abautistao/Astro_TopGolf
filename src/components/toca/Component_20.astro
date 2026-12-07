@@ -24,6 +24,7 @@ interface FormField {
     gridWidth: "full" | "half";
     options?: string; // Comma separated for select/radio
     required?: boolean;
+    label_checkbox?: any[];
 }
 
 interface Props {
@@ -289,9 +290,9 @@ const getOptions = (optionsStr?: string) => {
                                     />
                                     <label
                                         for={field.name}
-                                        class="text-xs lg:text-sm text-[var(--brand-interactive-base)] font-(family-name:--font-sharp-sans-medium)"
+                                        class="text-xs lg:text-sm font-(family-name:--font-sharp-sans-medium)"
                                     >
-                                        {field.label}
+                                        <span class="label_checkbox text-(--accent-feedback-strong)" set:html={stringifyRichText(field.label_checkbox)}></span>
                                     </label>
                                 </div>
                             );
@@ -555,6 +556,13 @@ const getOptions = (optionsStr?: string) => {
 
     .prose :global(a) {
         color: var(--surface-brand-secondary);
+        text-decoration: underline;
+    }
+
+    .label_checkbox :global(a) {
+        cursor: pointer;
+        color: var(--brand-interactive-base);
+        text-decoration-color: var(--brand-interactive-base);
         text-decoration: underline;
     }
 </style>
