@@ -2809,6 +2809,15 @@ const cfg = {
         // Si otra petición más nueva ya tomó el turno (cambio de fecha o de pax
         // mientras esta resolvía), esta respuesta llega tarde y se descarta.
         if (ctx.availKey !== key) return;
+        // La confirmación es terminal y con el pago en curso no se toca la
+        // selección: una respuesta que llega tarde no puede sacar al huésped de
+        // su confirmación ni invalidar el horario que se está cobrando. Se
+        // invalida la clave para que el siguiente repintado la vuelva a pedir.
+        if (ctx.S.step === 7 || ctx.S.paying) {
+            ctx.availKey = "";
+            ctx.loadingSlots = false;
+            return;
+        }
         ctx.availability = result;
         ctx.loadingSlots = false;
         // La disponibilidad manda: si la experiencia elegida se quedó sin
