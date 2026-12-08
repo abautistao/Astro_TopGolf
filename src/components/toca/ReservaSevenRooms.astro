@@ -1259,6 +1259,13 @@ const cfg = {
         line-height: 1.4;
     }
 
+    /* Formulario bloqueado mientras se procesa el pago (S11): los enlaces y el
+       Card Element (un iframe, no admite `disabled`) se congelan por CSS. */
+    .sr7-locked a,
+    .sr7-locked .sr7-stripe-mount {
+        pointer-events: none;
+    }
+
     .sr7-spin {
         width: 18px;
         height: 18px;
@@ -3615,8 +3622,12 @@ const cfg = {
             void loadExtras(ctx);
         }
         void loadAvailability(ctx);
+        // El repintado reconstruye los controles: el bloqueo del formulario
+        // sigue a `paying` y no al DOM anterior. Sin esto, un pago fallido
+        // dejaría los enlaces y el Card Element congelados para el reintento.
+        setPayingUI(ctx, ctx.S.paying);
         // El Card Element de Stripe tiene que seguir montado tras cada
-        // repintado del paso 4.
+        // repintado del paso de pago.
         void syncStripe(ctx);
     };
 
@@ -4011,8 +4022,14 @@ const cfg = {
     };
 
     /**
-     * Actualiza el botón de pago SIN repintar el paso 4: el Card Element de
-     * Stripe vive en el DOM y un repintado lo destruiría a mediaconfirmación.
+     * Bloquea (o libera) el formulario mientras se procesa el pago, SIN
+     * repintar el paso: el Card Element de Stripe vive en el DOM y un
+     * repintado lo destruiría a media confirmación.
+     *
+     * Se deshabilitan todos los controles del paso (campos, método de pago,
+     * navegación y stepper) y el contenedor se marca como ocupado para los
+     * lectores de pantalla. El Card Element es un iframe: se congela por CSS
+     * con la clase `sr7-locked`.
      */
     const setPayingUI = (ctx: Sr7Ctx, busy: boolean): void => {
         ctx.app.querySelectorAll<HTMLElement>('[data-act="pay"]').forEach((btn) => {
@@ -4021,6 +4038,26 @@ const cfg = {
                 ? '<span class="sr7-spin"></span> Procesando tu pago…'
                 : payBtnLabel(ctx);
         });
+        ctx.app
+            .querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+                "button, input, select, textarea",
+            )
+            .forEach((el) => {
+                if ((el as HTMLElement).dataset.act === "pay") return;
+                if (busy) {
+                    // Se recuerda qué estaba habilitado para no "activar" al
+                    // liberar un control que el usuario nunca pudo tocar.
+                    if (!el.disabled) {
+                        el.disabled = true;
+                        el.setAttribute("data-sr7-was-enabled", "");
+                    }
+                } else if (el.hasAttribute("data-sr7-was-enabled")) {
+                    el.disabled = false;
+                    el.removeAttribute("data-sr7-was-enabled");
+                }
+            });
+        ctx.app.classList.toggle("sr7-locked", busy);
+        ctx.app.setAttribute("aria-busy", busy ? "true" : "false");
     };
 
     /**
@@ -4078,6 +4115,8 @@ const cfg = {
     };
 
     const submitBooking = async (ctx: Sr7Ctx): Promise<void> => {
+        // Un solo envío: ni el cargo con tarjeta ni la reserva se duplican.
+        if (ctx.S.paying) return;
         Object.keys(RULES).forEach((k) => {
             ctx.S.touched[k] = true;
         });
@@ -4520,6 +4559,7 @@ const cfg = {
         });
 
         root.addEventListener("input", (ev: Event) => {
+            if (ctx.S.paying) return;
             const target = ev.target as HTMLInputElement | null;
             const k = target?.dataset.field;
             if (!k || !target) return;
@@ -4539,11 +4579,18 @@ const cfg = {
         });
 
         root.addEventListener("focusout", (ev: Event) => {
+            if (ctx.S.paying) return;
             const target = ev.target as HTMLInputElement | null;
             const k = target?.dataset?.field;
             if (!k || !RULES[k]) return;
             if ((ctx.S.form as any)[k]) ctx.S.touched[k] = true;
             validate(ctx, false);
+        });
+
+        // El formulario nunca se envía por HTML: un Enter en un campo recargaría
+        // la página y perdería el horario apartado.
+        root.addEventListener("submit", (ev: Event) => {
+            ev.preventDefault();
         });
 
         // Deslizar la tira de fechas con el mouse (escritorio).
