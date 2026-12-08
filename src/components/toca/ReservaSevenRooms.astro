@@ -2590,34 +2590,27 @@ const cfg = {
     const availFresh = (ctx: Sr7Ctx): boolean =>
         !!ctx.availability && !ctx.loadingSlots && ctx.availKey === availKeyFor(ctx);
 
-    /** ¿Otra experiencia publica la misma duración? Entonces el enlace por duración es ambiguo. */
-    const durationAmbiguous = (ctx: Sr7Ctx, exp: Experience): boolean =>
-        exp.durationMinutes > 0 &&
-        ctx.experiences.some(
-            (e: Experience) => e.id !== exp.id && e.durationMinutes === exp.durationMinutes,
-        );
-
     /**
      * ¿Sirve la duración para discriminar los horarios de hoy? Sólo cuando alguna
-     * experiencia publica una duración sin ambigüedad y algún horario del día
-     * tiene esa misma duración. Si no (la API no publica duraciones, ninguna
-     * coincide o dos experiencias comparten duración), no se puede saber qué
-     * horario es de qué experiencia y se muestran todos, como antes: es
-     * preferible a dejar el venue sin experiencias reservables.
+     * experiencia publica duración y algún horario del día tiene esa misma
+     * duración. Si no (la API no publica duraciones o ninguna coincide), no se
+     * puede saber qué horario es de qué experiencia y se muestran todos, como
+     * antes: es preferible a dejar el venue sin experiencias reservables.
+     *
+     * Si dos experiencias comparten duración, las dos reciben los mismos
+     * horarios: los slots no traen id de experiencia y no hay forma de
+     * distinguirlas, así que se prefiere eso a mostrarles los de otra duración.
      */
     const durationLinkUsable = (ctx: Sr7Ctx): boolean => {
         const slots = ctx.availability?.slots ?? [];
         return ctx.experiences.some(
-            (e: Experience) =>
-                e.durationMinutes > 0 &&
-                !durationAmbiguous(ctx, e) &&
-                slots.some((s: TimeSlot) => s.duration === e.durationMinutes),
+            (e: Experience) => e.durationMinutes > 0 && slots.some((s: TimeSlot) => s.duration === e.durationMinutes),
         );
     };
 
     const expSlots = (ctx: Sr7Ctx, exp: Experience | null): TimeSlot[] => {
         const all = ctx.availability?.slots ?? [];
-        if (!exp || !durationLinkUsable(ctx) || durationAmbiguous(ctx, exp)) return all;
+        if (!exp || !durationLinkUsable(ctx)) return all;
         return all.filter((s: TimeSlot) => expMatchesSlot(exp, s));
     };
 
@@ -2625,7 +2618,7 @@ const cfg = {
     const expAvailableOnDate = (ctx: Sr7Ctx, exp: Experience, d: Date | null): boolean => {
         if (!d) return false;
         if (!dayOkFor(exp, d)) return false;
-        if (!availFresh(ctx)) return true; // cargando: sólo la regla de días, sin parpadeo
+        if (!availFresh(ctx)) return true; // sin disponibilidad vigente (cargando, ausente o de otra fecha/pax): sólo la regla de días
         return expSlots(ctx, exp).some((s: TimeSlot) => s.available);
     };
 
@@ -2783,6 +2776,10 @@ const cfg = {
        ================================================================ */
     const loadAvailability = async (ctx: Sr7Ctx): Promise<void> => {
         if (!ctx.S.date) return;
+        // La confirmación es terminal y con el pago en curso no se toca la
+        // selección: una respuesta que llega tarde no puede sacar al huésped de
+        // su confirmación ni invalidar el horario que se está cobrando.
+        if (ctx.S.step === 7 || ctx.S.paying) return;
         const key = `${dateKey(ctx.S.date)}|${ctx.S.players}`;
         if (key === ctx.availKey) return;
         ctx.availKey = key;
@@ -3402,8 +3399,9 @@ const cfg = {
     const dStepsDone = (ctx: Sr7Ctx): number => {
         if (ctx.S.step >= 6) return 6;
         if (ctx.S.slotId !== null) return 5;
-        if (ctx.S.date && hasExperiences(ctx)) return 3;
-        if (ctx.S.date) return 2;
+        // Con fecha y experiencia elegidas, lo siguiente es el horario.
+        if (ctx.S.date && hasExperiences(ctx)) return ctx.S.exp ? 4 : 3;
+        if (ctx.S.date) return 4;
         return 1;
     };
 
@@ -3553,10 +3551,10 @@ const cfg = {
                     ? `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(3, "Elige tu experiencia")}${expCards(ctx)}</section>`
                     : ""
             }
-            <section class="sr7-d-sec" id="sr7-sec-slots">${dSecHead(4, "Elige tu horario", "Llega 20 min antes")}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
+            <section class="sr7-d-sec" id="sr7-sec-slots">${dSecHead(displayStep(ctx, 4), "Elige tu horario", "Llega 20 min antes")}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
             ${
                 ctx.cfg.showExtras
-                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(5, "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
+                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(displayStep(ctx, 5), "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
                     : ""
             }
           </main>
@@ -3887,8 +3885,8 @@ const cfg = {
         let s = Math.max(1, Math.min(7, step));
         // Sin experiencias que elegir, el paso 3 no existe.
         if (s === 3 && !hasExperiences(ctx)) s = 4;
-        // La confirmación sólo se muestra con un código de reserva.
-        if (s === 7 && !ctx.S.code) s = 6;
+        // La confirmación es terminal: con código de reserva no se degrada.
+        if (s === 7) return ctx.S.code ? 7 : 6;
         return Math.min(s, maxStep(ctx));
     };
 
