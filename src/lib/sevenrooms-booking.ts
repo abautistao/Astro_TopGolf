@@ -920,9 +920,11 @@ interface DummyGroup {
     step: number;
     cost: number;
     duration: number;
+    /** Días de la semana (0 = domingo) en los que opera la tarifa; sin valor, todos. */
+    days?: number[];
 }
 
-/** Rejilla de tarifas del prototipo: día 1:00-2:45 pm, tarde 3:00-7:45 pm. */
+/** Rejilla de tarifas del prototipo: día 1:00-2:45 pm, tarde 3:00-7:45 pm, ilimitado 7:00-9:45 pm. */
 const DUMMY_GROUPS: DummyGroup[] = [
     {
         id: "dia",
@@ -931,7 +933,7 @@ const DUMMY_GROUPS: DummyGroup[] = [
         to: 14 * 60 + 45,
         step: 15,
         cost: 300,
-        duration: 60,
+        duration: 30,
     },
     {
         id: "tarde",
@@ -940,7 +942,17 @@ const DUMMY_GROUPS: DummyGroup[] = [
         to: 19 * 60 + 45,
         step: 15,
         cost: 500,
-        duration: 90,
+        duration: 60,
+    },
+    {
+        id: "ilimitado",
+        name: "Juego ilimitado",
+        from: 19 * 60,
+        to: 21 * 60 + 45,
+        step: 15,
+        cost: 299,
+        duration: 180,
+        days: [5, 6],
     },
 ];
 
@@ -984,6 +996,8 @@ export function buildDummyAvailability(
 
     if (!isClosedDay(day)) {
         DUMMY_GROUPS.forEach((group: DummyGroup) => {
+            // Una tarifa con días propios no opera el resto de la semana.
+            if (group.days && !group.days.includes(day.getDay())) return;
             groups.push({ id: group.id, name: group.name });
             for (let minutes = group.from; minutes <= group.to; minutes += group.step) {
                 const seed = hashString(`${venueId}|${date}|${minutes}`);
