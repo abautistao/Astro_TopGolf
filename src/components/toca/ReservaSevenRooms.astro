@@ -2823,11 +2823,14 @@ const cfg = {
         // La disponibilidad manda: si la experiencia elegida se quedó sin
         // horarios reservables en esta fecha, se sueltan la experiencia y el
         // horario (un horario sin experiencia no puede llegar al pago).
+        // Una experiencia guardada que ya no se publica no puede quedarse
+        // seleccionada: se suelta antes de validar el horario.
+        if (ctx.S.exp && !currentExp(ctx)) ctx.S.exp = null;
         const exp = currentExp(ctx);
         if (exp && !expAvailableOnDate(ctx, exp, ctx.S.date)) ctx.S.exp = null;
         const stillValid =
             ctx.S.slotId !== null &&
-            (!hasExperiences(ctx) || ctx.S.exp !== null) &&
+            (!hasExperiences(ctx) || currentExp(ctx) !== null) &&
             expSlots(ctx, currentExp(ctx)).some(
                 (s: TimeSlot) => s.slotKey === ctx.S.slotId && s.available,
             );
@@ -3870,11 +3873,11 @@ const cfg = {
         return Math.max(1, ctx.S.step - 1);
     };
 
-    /** ¿Ya se puede pasar al pago? Fecha, experiencia (si hay que elegirla) y horario. */
+    /** ¿Ya se puede pasar al pago? Fecha, experiencia resuelta (si hay que elegirla) y horario. */
     const canPay = (ctx: Sr7Ctx): boolean =>
         !!ctx.S.date &&
         ctx.S.slotId !== null &&
-        (!hasExperiences(ctx) || (!!ctx.S.exp && !expInvalid(ctx)));
+        (!hasExperiences(ctx) || (!!currentExp(ctx) && !expInvalid(ctx)));
 
     /**
      * Paso más lejano al que se puede llegar con la selección actual. Los pasos
@@ -3883,7 +3886,7 @@ const cfg = {
      */
     const maxStep = (ctx: Sr7Ctx): number => {
         if (!ctx.S.date) return 2;
-        if (hasExperiences(ctx) && (!ctx.S.exp || expInvalid(ctx))) return 3;
+        if (hasExperiences(ctx) && (!currentExp(ctx) || expInvalid(ctx))) return 3;
         if (!ctx.S.slotId) return 4;
         if (!ctx.S.holdEnd) return 5;
         return 6;
@@ -3894,8 +3897,10 @@ const cfg = {
         let s = Math.max(1, Math.min(7, step));
         // Sin experiencias que elegir, el paso 3 no existe.
         if (s === 3 && !hasExperiences(ctx)) s = 4;
-        // La confirmación es terminal: con código de reserva no se degrada.
-        if (s === 7) return ctx.S.code ? 7 : 6;
+        // La confirmación es terminal: con código de reserva no se degrada; sin
+        // él, el objetivo 7 cae al pago y pasa por el tope de la selección.
+        if (s === 7 && ctx.S.code) return 7;
+        if (s === 7) s = 6;
         return Math.min(s, maxStep(ctx));
     };
 
