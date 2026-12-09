@@ -1,5 +1,5 @@
 ---
-import { getStrapiUrl, stringifyRichText } from "../../lib/strapi.js";
+import { formatUrl, getStrapiUrl, stringifyRichText } from "../../lib/strapi.js";
 import type { Boton } from "./elements/Button.astro";
 import Button from "./elements/Button.astro";
 import { Image } from "astro:assets";
@@ -46,6 +46,7 @@ export interface Props {
     hero_card_columns?: string
     hero_padding_top?: string
     image_badge: StrapiMedia
+    link_image: string
 }
 
 const {
@@ -76,7 +77,8 @@ const {
     badge_color_background,
     hero_card_columns,
     hero_padding_top,
-    image_badge
+    image_badge,
+    link_image
 } = Astro.props;
 
 const isVideo = (url: string) => {
@@ -175,13 +177,15 @@ const paddingTop = hero_padding_top || '10.5rem';
                                 playsinline
                             ></video>
                         ) : (
-                            <Image
-                                src={getStrapiUrl(imagen)}
-                                alt={title || ""}
-                                class="w-full"
-                                inferSize={true}
-                                loading="eager"
-                            />
+                            <a href={formatUrl(link_image)}>
+                                <Image
+                                    src={getStrapiUrl(imagen)}
+                                    alt={title || ""}
+                                    class="w-full"
+                                    inferSize={true}
+                                    loading="eager"
+                                />
+                            </a>
                         )}
     
                         {badge_title && (

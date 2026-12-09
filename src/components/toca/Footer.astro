@@ -1,6 +1,6 @@
 ---
 // src/components/toca/Footer.astro
-import { getStrapiUrl, getLocalizedUrl, stringifyRichText } from "../../lib/strapi";
+import { getStrapiUrl, getLocalizedUrl, stringifyRichText, formatUrl } from "../../lib/strapi";
 import type { Boton } from "./elements/Button.astro";
 import { Image } from "astro:assets";
 
@@ -101,7 +101,8 @@ const {
     texto_contacto,
     titulo_pci,
     logos_pci,
-    titulo_otros_parques
+    titulo_otros_parques,
+    link_mapa
 } = strapiData;
 ---
 
@@ -130,13 +131,15 @@ const {
                 <div class="map-aboutus font-(family-name:--font-sharp-sans-medium)">
                     <div class="mb-4" set:html={stringifyRichText(texto_columna_2)}></div>
                     {mapa && (
-                        <Image
-                            src={getStrapiUrl(mapa)}
-                            alt={texto_columna_2 || ""}
-                            class="w-full mb-4"
-                            inferSize={true}
-                            loading="eager"
-                        />
+                        <a href={formatUrl(link_mapa)} target="_blank">
+                            <Image
+                                src={getStrapiUrl(mapa)}
+                                alt={texto_columna_2 || ""}
+                                class="w-full mb-4"
+                                inferSize={true}
+                                loading="eager"
+                            />
+                        </a>
                     )}
                     <div set:html={stringifyRichText(link_columna_2)}></div>
                 </div>
