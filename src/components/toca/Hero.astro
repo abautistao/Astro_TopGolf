@@ -149,7 +149,7 @@ const paddingTop = hero_padding_top || '10.5rem';
                         {hero_card.map(card => (
                             <div class="border-2 border-(--brand-interactive-base) p-4 max-w-lg" style={card.card_color ? `border-color: ${card.card_color}` : ""}>
                                 <h3 class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[20px] mb-2" style={card.card_color ? `color: ${card.card_color}` : ""}>{card.hero_card_title}</h3>
-                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[8px]" set:html={stringifyRichText(card.hero_card_description)}></div>
+                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[12px]" set:html={stringifyRichText(card.hero_card_description)}></div>
                             </div>
                         ))}
                     </div>
@@ -200,7 +200,7 @@ const paddingTop = hero_padding_top || '10.5rem';
                             <Image
                                 src={getStrapiUrl(image_badge)}
                                 alt={title || "TOCA Social badge"}
-                                class="aspect-square w-1/5 absolute -bottom-16 md:-bottom-19 right-0"
+                                class="aspect-square w-1/5 absolute -bottom-8 md:-bottom-19 right-0"
                                 inferSize={true}
                                 loading="eager"
                             />

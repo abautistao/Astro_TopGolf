@@ -1,4 +1,6 @@
 ---
+import { stringifyRichText } from '../../../lib/strapi';
+
 // Caja de nivel de juego (steps-toca.niveles-juego-toca / step.nivel).
 // El color de la variante (mint | rosa) se inyecta como variable CSS para
 // que el borde y el numero usen el mismo tono sin duplicar reglas.
@@ -6,16 +8,18 @@ interface Props {
     numero?: string;
     titulo?: string;
     variante?: string;
+    descripcion: any[]
 }
 
-const { numero = "", titulo = "", variante = "mint" } = Astro.props;
+const { numero = "", titulo = "", variante = "mint", descripcion } = Astro.props;
 
 const colorVariante = variante === "rosa" ? "var(--surface-brand-secondary)" : "var(--brand-interactive-base)";
 ---
 
 <div class="nivel" style={`--color-variante: ${colorVariante};`}>
     {numero && <span class="nivel-numero">{numero}</span>}
-    {titulo && <h3 class="nivel-titulo">{titulo}</h3>}
+    {titulo && <h3 class="nivel-titulo mb-2!">{titulo}</h3>}
+    {descripcion && <div class="font-(family-name:--font-sharp-sans-medium) text-(--accent-highlight-primary)" set:html={stringifyRichText(descripcion)}></div>}
 </div>
 
 <style>
