@@ -28,6 +28,7 @@ export interface Props {
   title?: string
   title_color?: string
   title_bottom?: string
+  padding_top: string;
 }
 
 // 2. Recibimos las props y definimos placeholders
@@ -39,7 +40,8 @@ const {
   is_boxed,
   title,
   title_color,
-  title_bottom
+  title_bottom,
+  padding_top
 } = Astro.props;
 
 const placeholderData: Props = {
@@ -75,13 +77,20 @@ const imageUrlMobile = (imagen_mobile
 
 const imageAltMobile =
   imagen_mobile?.alternativeText || "Imagen principal de la sección";
+
+const paddingTop = padding_top || '9rem';
+const paddingTopMobile = paddingTop == '9rem' ? '5rem': paddingTop;
 ---
 
-<section id="banner_image" class:list={[
-    {
-        'px-3 lg:px-8 py-8 lg:py-16': is_boxed,
-    }
-]}>
+<section 
+    id="banner_image" 
+    class:list={[
+      {
+          'px-3 lg:px-8 py-8 lg:py-16': is_boxed,
+      }
+    ]}
+    style={`padding-top: ${paddingTop}`}
+>
   <div class:list={[
     {
         'w-full mx-auto max-w-7xl': is_boxed
@@ -114,12 +123,18 @@ const imageAltMobile =
   </div>
 </section>
 
-<style define:vars={{ background, title_color }}>
+<style define:vars={{ background, title_color, paddingTopMobile }}>
   #banner_image {
     background-color: var(--background);
   }
 
   #banner-title, #banner-title-bottom {
     color: var(--title_color);
+  }
+
+  @media (max-width: 480px) {
+    #banner_image {
+      padding-top: var(--paddingTopMobile) !important;
+    }
   }
 </style>

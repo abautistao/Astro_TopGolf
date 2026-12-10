@@ -1,6 +1,7 @@
 ---
 import TituloSeccion from "./cards/TituloSeccion.astro";
 import CardPromo from "./cards/Promo.astro";
+import { stringifyRichText } from "../../lib/strapi";
 
 interface Props {
     titulo_seccion?: string;
@@ -11,6 +12,7 @@ interface Props {
     subtituloHtmlTag?: string | null;
     color_fondo_override?: string | null;
     cards?: any[];
+    descripcion: any[]
 }
 
 const {
@@ -21,14 +23,15 @@ const {
     tituloHtmlTag = null,
     subtituloHtmlTag = null,
     color_fondo_override = null,
-    cards = []
+    cards = [],
+    descripcion
 } = Astro.props;
 ---
 
 <section class="precios-persona py-12" style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}>
     <div class="container mx-auto px-4 md:px-0">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end w-full">
-            <div class="titulo-sesion md:col-span-2 text-(--surface-brand-primary)">
+        <div class="w-full">
+            <div class="titulo-sesion text-(--surface-brand-primary) text-center">
                 {
                     titulo_seccion && (
                         <tituloHtmlTag class="font-(family-name:--font-titling-gothic-fb-extended-bold) text-[26px] md:text-[40px]  text-(--accent-feedback-strong)">
@@ -38,8 +41,21 @@ const {
                         </tituloHtmlTag>
                     )
                 }
+
+
             </div>
-            <div></div>
+
+            { descripcion && (
+                <div class="font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) text-center" set:html={stringifyRichText(descripcion)}></div>
+            )}
+            
+        </div>
+
+        <div class="precios-persona-grid mb-8">
+            {Array.isArray(cards) && cards.map((card) => <CardPromo {...card} />)}
+        </div>
+
+        <div class="flex justify-center">
             {
                 texto_enlace && (
                     <div class="">
@@ -49,10 +65,6 @@ const {
                     </div>
                 )
             }
-        </div>
-
-        <div class="precios-persona-grid">
-            {Array.isArray(cards) && cards.map((card) => <CardPromo {...card} />)}
         </div>
     </div>
 </section>
