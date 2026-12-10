@@ -37,9 +37,10 @@ interface Props {
     description: any;
     is_two_column: boolean;
     link_btn: Boton
+    auto_guardar?: boolean;
 }
 
-const { subtitulo, titulo, fields, submitUrl, submitButton, id_form, description, is_two_column, link_btn } = Astro.props;
+const { subtitulo, titulo, fields, submitUrl, submitButton, id_form, description, is_two_column, link_btn, auto_guardar } = Astro.props;
 const mockFields: FormField[] = [
     {
         id: 1,
@@ -438,60 +439,128 @@ const getOptions = (optionsStr?: string) => {
     </div>
 </section>
 
-<script define:vars={{ submitUrl }}>
+<script define:vars={{ submitUrl, auto_guardar }}>
     
         const form = document.getElementById("toca-enquire-form");
         const feedback = document.getElementById("form-feedback");
 
-        if (!form) return;
+        
+        if (form) {
+    // 1. Generar un ID nuevo en cada carga de página (si recarga o vuelve, crea fila nueva)
+    let sessionId = crypto.randomUUID();
 
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const submitBtn = form.querySelector('button[type="submit"]');
+    let debounceTimer;
+    let isSubmitting = false;
 
-            // Loading state
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Enviando...";
-            }
+    function getPayload(estado) {
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+      payload.sessionId = sessionId;
+      payload.Estado = estado;
+      return JSON.stringify(payload);
+    }
 
-            feedback.classList.add("hidden");
-            feedback.className =
-                "col-span-1 md:col-span-2 text-center text-lg font-bold p-4 rounded-sm hidden font-(family-name:--font-sharp-sans-bold)";
+    async function autoSave() {
+      if (!auto_guardar || isSubmitting) return;
 
-            const formData = new FormData(form);
+      const formData = new FormData(form);
+      const hasData = Array.from(formData.values()).some((val) => String(val).trim() !== "");
+      if (!hasData) return;
 
-            try {
-                const response = await fetch(submitUrl, {
-                    method: "POST",
-                    body: formData,
-                });
-
-                const data = await response.json()
-                if (response.ok) {
-                    
-                    feedback.textContent = data.message;
-                    feedback.classList.remove("hidden");
-                    feedback.classList.add("bg-green-100", "text-green-800");
-                    form.reset();
-                } else {
-                    const error = await response.json();
-                    throw new Error(
-                        error.message ||
-                            "HUBO UN PROBLEMA AL ENVIAR EL FORMULARIO. INTENTA DE NUEVO.",
-                    );
-                }
-            } catch (err) {
-                feedback.textContent = err.message.toUpperCase();
-                feedback.classList.remove("hidden");
-                feedback.classList.add("bg-red-100", "text-red-800");
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = "ENVIAR";
-                }
-            }
+      try {
+        await fetch(submitUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: getPayload("Borrador (Escribiendo)"),
         });
+      } catch (err) {
+        console.warn("Autoguardado en espera de conexión...", err);
+      }
+    }
+
+    if (auto_guardar) {
+      form.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(autoSave, 1500);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && !isSubmitting) {
+          const formData = new FormData(form);
+          const hasData = Array.from(formData.values()).some((val) => String(val).trim() !== "");
+          if (hasData) {
+            navigator.sendBeacon(submitUrl, getPayload("Abandonado"));
+          }
+        }
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      isSubmitting = true;
+
+      const submitButton = form.querySelector('button[type="submit"]');
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Enviando...";
+        submitButton.classList.add("opacity-60", "cursor-not-allowed");
+      }
+
+      if (feedback) {
+        feedback.className =
+          "col-span-1 md:col-span-2 text-md mt-4 text-center font-semibold hidden";
+        feedback.textContent = "";
+      }
+
+      try {
+        const response = await fetch(submitUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: getPayload("Enviado"),
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === "success") {
+          if (feedback) {
+            feedback.textContent =
+              "¡Gracias por contactarse! Hemos recibido tus datos.";
+            feedback.classList.remove("hidden");
+            feedback.classList.add("text-green-400");
+          }
+
+          form.reset();
+
+          // Genera un nuevo ID por si vuelve a llenar el formulario sin recargar
+          sessionId = crypto.randomUUID();
+
+          setTimeout(() => {
+            if (feedback) feedback.classList.add("hidden");
+          }, 3000);
+        } else {
+          throw new Error(data.error || data.message || "Error al enviar el formulario");
+        }
+      } catch (error) {
+        if (feedback) {
+          feedback.textContent =
+            error instanceof Error
+              ? error.message
+              : "Ocurrió un error inesperado. Por favor, intenta de nuevo.";
+          feedback.classList.remove("hidden");
+          feedback.classList.add("text-red-400");
+        }
+      } finally {
+        isSubmitting = false;
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "Enviar";
+          submitButton.classList.remove("opacity-60", "cursor-not-allowed");
+        }
+      }
+    });
+  }
     
 </script>
 <style>
