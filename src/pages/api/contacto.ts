@@ -7,7 +7,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // 1. Obtener variables de entorno (Cloudflare o Local)
     const runtime = locals.runtime;
     const RESEND_KEY = runtime?.env?.RESEND_API_KEY || import.meta.env.RESEND_API_KEY;
-    const EMAILS = runtime?.env?.EMAIL_RECIPIENTS_EVENTS || import.meta.env.EMAIL_RECIPIENTS_EVENTS;
+    const EMAILS = runtime?.env?.EMAIL_RECIPIENTS || import.meta.env.EMAIL_RECIPIENTS;
     const EMAILS_BCC = runtime?.env?.EMAIL_BCC || import.meta.env.EMAIL_BCC;
     const FROM_EMAIL = runtime?.env?.FROM_EMAIL || import.meta.env.FROM_EMAIL;
     const FROM_NAME = runtime?.env?.FROM_NAME || import.meta.env.FROM_NAME;
