@@ -129,7 +129,7 @@ const {
             <div class="menu-locacion order-1 md:order-2">
                 <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary) mb-6">{titulo_columna_2}</h4>
                 <div class="map-aboutus font-(family-name:--font-sharp-sans-medium)">
-                    <div class="mb-4" set:html={stringifyRichText(texto_columna_2)}></div>
+                    <div class="mb-4" set:html={stringifyRichText(texto_columna_2).normalize("NFC")}></div>
                     {mapa && (
                         <a href={formatUrl(link_mapa)} target="_blank">
                             <Image
