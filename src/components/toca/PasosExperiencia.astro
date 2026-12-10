@@ -53,7 +53,9 @@ const SubtituloTag = resolverTag(subtituloHtmlTag, "p");
             )
         }
 
-        <div class="pasos-experiencia-grid">
+        <div 
+            class=`grid gap-6 md:grid-cols-${steps.length}`
+        >
             {Array.isArray(steps) && steps.map((step) => <PasoIcono {...step} />)}
         </div>
     </div>
@@ -94,27 +96,4 @@ const SubtituloTag = resolverTag(subtituloHtmlTag, "p");
         color: var(--surface-brand-primary);
     }
 
-    .pasos-experiencia-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1.5rem;
-    }
-
-    @media (min-width: 640px) {
-        .pasos-experiencia-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    @media (min-width: 1024px) {
-        .pasos-experiencia-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-    }
-
-    @media (min-width: 1280px) {
-        .pasos-experiencia-grid {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-        }
-    }
 </style>
