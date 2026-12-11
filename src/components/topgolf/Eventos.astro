@@ -53,7 +53,9 @@ console.log(Modal)
 const arrowDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(ArrowIcon)}")`;
 const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(CalendarIcon)}")`;
 ---
-
+<div>
+    
+</div>
 <section class="beneficios bg-[#F4F8F9] py-8 lg:py-0">
     <div class="container mx-auto px-6! lg:px-0!">
         <div class="lg:-mt-12 rounded-[20px] px-9 py-8 grid grid-cols-1 lg:grid-cols-4 gap-7 bg-white relative">
@@ -199,12 +201,40 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
                     </div>
                 </form>
             </div>
-            <div id="pax-ps" class="bg-white hidden sticky top-10 lg:top-5 z-99999 py-0 lg:py-6 mb-6 lg:mb-0 mx-auto lg:px-0 md:pt-5!">
+            <div id="pax-teens" class="bg-white hidden sticky top-10 lg:top-5 z-99999 py-0 lg:py-6 mb-6 lg:mb-0 mx-auto lg:px-0 md:pt-5!">
                 <form class="pav-widget w-full flex flex-wrap justify-center mb-6" method="get" action="">
                     <div id="form-players-modal" class=" md:flex-none rounded-lg border border-(--brand-interactive-base)! hover:border-white hover:border-opacity-70 relative">
                         <label class="mb-0!">
                             <span class="select-container">
-                                <select id="pax_modal_ps" name="pax" class="focus:outline-none appearance-none! pl-10 py-4! pr-7 cursor-pointer w-full min-w-16 md:min-w-24 lg:min-w-[7.5rem] bg-transparent text-gray-500! border-0! neon rounded md:rounded-full mb-0 font-shield-condensed lg:font-shield md:text-lg!">
+                                <select id="pax_modal_teens" name="pax" class="focus:outline-none appearance-none! pl-10 py-4! pr-7 cursor-pointer w-full min-w-16 md:min-w-24 lg:min-w-[7.5rem] bg-transparent text-gray-500! border-0! neon rounded md:rounded-full mb-0 font-shield-condensed lg:font-shield md:text-lg!">
+                                    <option value="12">12 jugadores</option>
+                                    <option value="13">13 jugadores</option>
+                                    <option value="14">14 jugadores</option>
+                                    <option value="15">15 jugadores</option>
+                                    <option value="16">16 jugadores</option>
+                                    <option value="17">17 jugadores</option>
+                                    <option value="18">18 jugadores</option>
+                                    <option value="19">19 jugadores</option>
+                                    <option value="20">20 jugadores</option>
+                                    <option value="21">21 jugadores</option>
+                                    <option value="22">22 jugadores</option>
+                                    <option value="23">23 jugadores</option>
+                                    <option value="24">24 jugadores</option>
+                                </select>
+                            </span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div id="pax-boli" class="bg-white hidden sticky top-10 lg:top-5 z-99999 py-0 lg:py-6 mb-6 lg:mb-0 mx-auto lg:px-0 md:pt-5!">
+                <form class="pav-widget w-full flex flex-wrap justify-center mb-6" method="get" action="">
+                    <div id="form-players-modal" class=" md:flex-none rounded-lg border border-(--brand-interactive-base)! hover:border-white hover:border-opacity-70 relative">
+                        <label class="mb-0!">
+                            <span class="select-container">
+                                <select id="pax_modal_boli" name="pax" class="focus:outline-none appearance-none! pl-10 py-4! pr-7 cursor-pointer w-full min-w-16 md:min-w-24 lg:min-w-[7.5rem] bg-transparent text-gray-500! border-0! neon rounded md:rounded-full mb-0 font-shield-condensed lg:font-shield md:text-lg!">
+                                    <option value="9">9 jugadores</option>
+                                    <option value="10">10 jugadores</option>
+                                    <option value="11">11 jugadores</option>
                                     <option value="12">12 jugadores</option>
                                     <option value="13">13 jugadores</option>
                                     <option value="14">14 jugadores</option>
@@ -321,11 +351,13 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
     const backdrop = document.getElementById(`backdrop-vmg`);
 
     const paxModalGC = document.getElementById('pax_modal_gc');
-    const paxModalPS = document.getElementById('pax_modal_ps');
+    const paxModalB = document.getElementById('pax_modal_boli');
+    const paxModalT = document.getElementById('pax_modal_teens');
     const buttonMenu = document.querySelectorAll('.menu-toggle')
 
     const paxGC = document.getElementById('pax-gc');
-    const paxPS = document.getElementById('pax-ps');
+    const paxBoli = document.getElementById('pax-teens');
+    const paxTeens = document.getElementById('pax-boli');
     
 
     let pluginIdValue;
@@ -344,13 +376,16 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
             productoId = btn.currentTarget?.dataset.producto_id;
 
             paxGC?.classList.add('hidden')
-            paxPS?.classList.add('hidden')
+            paxBoli?.classList.add('hidden')
+            paxTeens?.classList.add('hidden')
 
-            if(paxGC && paxPS) {
+            if(paxGC && paxBoli && paxTeens) {
                 if(pluginIdValue == 14106) {
                     paxGC.classList.toggle('hidden')
+                } else if(pluginIdValue == 14101){
+                    paxBoli.classList.toggle('hidden')
                 } else {
-                    paxPS.classList.toggle('hidden')
+                    paxTeens.classList.toggle('hidden')
                 }
             }
 
@@ -360,7 +395,7 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
                 detail: { 
                     pluginId: pluginIdValue == 14106 ? 42 : 44,
                     vendedorId: pluginIdValue,
-                    pax: pluginIdValue == 14106 ? paxModalGC.value : paxModalPS.value,
+                    pax: pluginIdValue == 14106 ? paxModalGC.value : paxModalB.value,
                 }
             }));
             toggleModal()
@@ -379,14 +414,26 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
         }));
     })
 
-    paxModalPS?.addEventListener('change', function(paxM) {
+    paxModalB?.addEventListener('change', function(paxM) {
         paxM.preventDefault()
         
         window.dispatchEvent(new CustomEvent('update-booking-plugin', {
             detail: { 
-                pluginId: pluginIdValue == 14106 ? 42 : 44,
+                pluginId:  44,
                 vendedorId: pluginIdValue,
-                pax: paxModalPS.value
+                pax: paxModalB.value
+            }
+        }));
+    })
+
+    paxModalT?.addEventListener('change', function(paxT) {
+        paxT.preventDefault()
+        
+        window.dispatchEvent(new CustomEvent('update-booking-plugin', {
+            detail: { 
+                pluginId: 44,
+                vendedorId: pluginIdValue,
+                pax: paxModalT.value
             }
         }));
     })
