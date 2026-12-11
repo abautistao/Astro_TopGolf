@@ -2382,6 +2382,33 @@ const cfg = {
         height: 46px;
     }
 
+    /* ---------- títulos en negrita real (escritorio) ---------- */
+    /*
+     * `SharpSans-Medium` sólo publica el peso 500: pedir 700/800 sobre esa
+     * familia no engorda el trazo. Los títulos del stepper usan la cara Bold
+     * de la misma familia (variable del tema, nunca una familia literal).
+     */
+    .sr7-d-sec-head h2 {
+        font-family: var(--font-sharp-sans-bold);
+        font-weight: 700;
+    }
+
+    .sr7-slot-card .sr7-tarifa h3 {
+        font-family: var(--font-sharp-sans-bold);
+        font-weight: 700;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-title {
+        font-family: var(--font-sharp-sans-bold);
+        font-weight: 700;
+    }
+
+    /* El paréntesis del nombre de la experiencia sigue en peso regular. */
+    .sr7-exp .sr7-title .sr7-paren {
+        font-family: var(--font-sharp-sans-medium);
+        font-weight: 500;
+    }
+
     @media (max-width: 1279px) {
         .sr7-d-grid {
             grid-template-columns: minmax(0, 1fr) 360px;
