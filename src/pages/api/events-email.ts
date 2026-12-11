@@ -15,6 +15,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const FROM_NAME = runtime?.env?.FROM_NAME || import.meta.env.FROM_NAME;
     const GOOGLE_SHEETS_URL = runtime?.env?.GOOGLE_SHEETS_EVENTS_URL || import.meta.env.GOOGLE_SHEETS_EVENTS_URL;
     const referer = request.headers.get('referer') || 'Directo/Desconocido';
+    
 
     if (!RESEND_KEY) {
         return new Response(JSON.stringify({ message: "Error de configuración: Falta API Key" }), { status: 500 });
