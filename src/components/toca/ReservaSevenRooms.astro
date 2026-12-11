@@ -509,8 +509,9 @@ const cfg = {
         font-size: 11px;
         font-weight: 800;
         letter-spacing: 0.06em;
-        padding: 4px 8px;
-        border-radius: 6px;
+        padding: 5px 10px;
+        /* Píldora: el badge va junto al nombre de la experiencia. */
+        border-radius: 999px;
         text-transform: uppercase;
     }
 
@@ -1798,29 +1799,6 @@ const cfg = {
         font-size: 18px;
     }
 
-    .sr7-d-steps {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        font-weight: 700;
-        font-size: 15px;
-        white-space: nowrap;
-        padding-bottom: 6px;
-    }
-
-    .sr7-d-steps span {
-        transition: color 0.2s;
-    }
-
-    .sr7-d-steps span.sr7-on {
-        color: var(--sr7-mint);
-    }
-
-    .sr7-d-steps i {
-        font-style: normal;
-        color: var(--sr7-muted);
-    }
-
     .sr7-d-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 420px;
@@ -2220,6 +2198,190 @@ const cfg = {
         width: calc(100% - 72px);
     }
 
+    /* ---------- stepper del escritorio (un paso a la vez) ---------- */
+    .sr7-d-stepper {
+        margin: 0 0 36px;
+    }
+
+    .sr7-d-stepper ol {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        list-style: none;
+    }
+
+    .sr7-d-stp {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--sr7-dim);
+    }
+
+    /* Línea que une un paso con el siguiente. */
+    .sr7-d-stp + .sr7-d-stp::before {
+        content: "";
+        flex: none;
+        width: 26px;
+        height: 1px;
+        background: var(--sr7-line2);
+    }
+
+    .sr7-d-stp .sr7-num {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+        background: transparent;
+        border: 1.5px solid var(--sr7-line2);
+        color: var(--sr7-dim);
+    }
+
+    .sr7-d-stp.sr7-on {
+        color: var(--sr7-text);
+    }
+
+    .sr7-d-stp.sr7-done {
+        color: var(--sr7-mint);
+    }
+
+    .sr7-d-stp.sr7-on .sr7-num,
+    .sr7-d-stp.sr7-done .sr7-num {
+        background: var(--sr7-mint);
+        border-color: var(--sr7-mint);
+        color: var(--sr7-ink);
+    }
+
+    /* Los pasos completados se pueden tocar para volver a ellos. */
+    .sr7-root .sr7-d-stp button {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        color: inherit;
+    }
+
+    /* ---------- navegación del paso (Volver / Continuar) ---------- */
+    .sr7-d-navrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 30px;
+        padding-top: 24px;
+        border-top: 1px solid var(--sr7-line);
+    }
+
+    .sr7-d-navrow .sr7-d-hint {
+        color: var(--sr7-muted);
+        font-size: 15px;
+        text-align: right;
+    }
+
+    .sr7-root .sr7-d-btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 20px;
+        border-radius: 14px;
+        border: 1px solid var(--sr7-line2);
+        color: var(--sr7-text);
+        font-weight: 800;
+        font-size: 16px;
+    }
+
+    @media (hover: hover) {
+        .sr7-root .sr7-d-btn-back:hover {
+            border-color: var(--sr7-mint);
+            color: var(--sr7-mint);
+        }
+
+        .sr7-root .sr7-d-stp button:hover {
+            color: var(--sr7-text);
+        }
+    }
+
+    /* ---------- tarjetas de experiencia (escritorio) ---------- */
+    .sr7-d-sec .sr7-exp {
+        padding: 22px 24px;
+        border-radius: 22px;
+    }
+
+    /* El borde de la seleccionada es de 2px: se compensa el padding. */
+    .sr7-d-sec .sr7-exp.sr7-on {
+        padding: 21px 23px;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-title {
+        font-size: 18px;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-desc {
+        font-size: 15px;
+    }
+
+    /* El diseño de referencia no lleva el total estimado en la tarjeta. */
+    .sr7-d-sec .sr7-exp .sr7-est {
+        display: none;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-price {
+        min-width: 92px;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-price .sr7-amt {
+        font-size: 26px;
+    }
+
+    .sr7-d-sec .sr7-exp .sr7-price .sr7-from,
+    .sr7-d-sec .sr7-exp .sr7-price .sr7-per {
+        font-size: 14px;
+    }
+
+    /* ---------- tarjetas de tarifa (escritorio) ---------- */
+    .sr7-d-slots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 0;
+    }
+
+    .sr7-slot-card {
+        border-radius: 24px;
+        padding: 24px 26px 26px;
+    }
+
+    .sr7-slot-card .sr7-tarifa {
+        margin: 0 0 20px;
+        gap: 16px;
+    }
+
+    .sr7-slot-card .sr7-tarifa h3 {
+        font-size: 20px;
+    }
+
+    .sr7-slot-card .sr7-tarifa p {
+        font-size: 15px;
+        margin-top: 4px;
+    }
+
+    .sr7-slot-card .sr7-price .sr7-amt {
+        font-size: 28px;
+    }
+
+    .sr7-slot-card .sr7-price .sr7-per {
+        font-size: 15px;
+    }
+
+    .sr7-slot-card .sr7-grid4 {
+        gap: 10px;
+    }
+
+    .sr7-slot-card .sr7-chip {
+        height: 46px;
+    }
+
     @media (max-width: 1279px) {
         .sr7-d-grid {
             grid-template-columns: minmax(0, 1fr) 360px;
@@ -2251,6 +2413,15 @@ const cfg = {
 
         .sr7-d-pass-ctl {
             justify-content: space-between;
+        }
+
+        .sr7-slot-card {
+            padding: 18px 18px 20px;
+        }
+
+        .sr7-slot-card .sr7-chip {
+            height: 42px;
+            font-size: 15px;
         }
     }
 </style>
@@ -2489,6 +2660,16 @@ const cfg = {
         live: HTMLElement;
         lastAnnounced: string;
         /** Instancia de Stripe + Card Element (sólo en el flujo con tarjeta). */
+        /** `idx` de la entrada de historial en la que estamos (para saber si un
+         *  popstate fue "atrás" o "adelante" sin depender de posiciones físicas). */
+        histIdx: number;
+        /**
+         * Experiencia que el huésped tocó mientras cargaban los horarios: al
+         * terminar la carga se avanza al paso de horarios, pero sólo si sigue
+         * en el paso 3 con esa misma experiencia válida. Vive en el contexto
+         * (no en `S`), así que NO se guarda en la sesión.
+         */
+        pendingExpAdvance: string | null;
         stripe: Sr7Stripe | null;
         /** Carga en curso del SDK de Stripe / payout profile. */
         stripeLoading: Promise<void> | null;
@@ -2835,8 +3016,30 @@ const cfg = {
                 (s: TimeSlot) => s.slotKey === ctx.S.slotId && s.available,
             );
         if (!stillValid) clearSlot(ctx);
+        // En el stepper del escritorio, la experiencia que el huésped tocó
+        // mientras cargaban los horarios avanza ahora, pero sólo si sigue en el
+        // paso 3 con esa misma experiencia y sigue siendo válida. Sin la marca
+        // de "pendiente", cualquier experiencia ya elegida (al volver al paso o
+        // al cambiar de fecha) rebotaría al paso de horarios.
+        const pending = ctx.pendingExpAdvance;
+        ctx.pendingExpAdvance = null;
+        if (
+            isDesktop() &&
+            ctx.S.step === 3 &&
+            pending &&
+            pending === ctx.S.exp &&
+            currentExp(ctx) &&
+            !expInvalid(ctx)
+        ) {
+            go(ctx, 4);
+            return;
+        }
         // La selección puede haber dejado pasos sin requisitos: se reconcilia.
+        const before = ctx.S.step;
         ctx.S.step = clampStep(ctx, ctx.S.step);
+        // Si el paso se degradó, la entrada del historial se alinea con él: si
+        // no, "Volver" leería un paso que ya no es el actual.
+        if (ctx.S.step !== before) syncHistory(ctx);
         render(ctx);
     };
 
@@ -2966,6 +3169,41 @@ const cfg = {
         <button data-act="${act}" data-d="1" data-id="${esc(itemId)}" ${value >= max ? "disabled" : ""} aria-label="Agregar ${esc(what)}">${ic(I.plus, 18, 2.5)}</button>
       </div>`;
 
+    /**
+     * Nombre de la experiencia separado de su paréntesis: la API publica
+     * nombres como "FutBox 30 min (simulador de fútbol)" y el paréntesis se
+     * pinta en peso normal y color apagado.
+     */
+    const splitExpName = (name: string): [string, string] => {
+        const i = name.indexOf("(");
+        if (i <= 0) return [name, ""];
+        return [name.slice(0, i).trim(), name.slice(i).trim()];
+    };
+
+    /**
+     * Cómo se cobra la experiencia y si su precio es un "desde".
+     *
+     * Manda el tipo de oferta cuando la API lo publica ("box" = por cancha).
+     * Cuando no lo publica (p. ej. "EXPERIENCE"), mandan los horarios de esa
+     * experiencia, que son la fuente de verdad del cobro.
+     */
+    const expPriceUnit = (
+        ctx: Sr7Ctx,
+        x: Experience,
+    ): { unit: string; byCourt: boolean } => {
+        const type = (x.offerType || "").toLowerCase();
+        if (type.includes("box") || type.includes("reservation")) {
+            return { unit: "por cancha", byCourt: true };
+        }
+        if (!type.includes("person")) {
+            const slots = expSlots(ctx, x);
+            if (slots.some((s: TimeSlot) => s.chargeType === "reservation")) {
+                return { unit: "por cancha", byCourt: true };
+            }
+        }
+        return { unit: "por persona", byCourt: false };
+    };
+
     const expCards = (ctx: Sr7Ctx): string => {
         if (!ctx.S.date) {
             return `<div class="sr7-empty">Elige una fecha para ver las experiencias disponibles.</div>`;
@@ -2988,16 +3226,20 @@ const cfg = {
                 const est = price
                     ? `≈ ${money(price * ctx.S.players)} en total para ${ctx.S.players}`
                     : "El precio se calcula al elegir el horario";
+                const [name, paren] = splitExpName(x.name);
+                // Las que se cobran por cancha tienen varias tarifas: su precio
+                // es el más bajo y se rotula como "desde".
+                const { unit, byCourt } = expPriceUnit(ctx, x);
                 return `<button class="sr7-exp ${selected ? "sr7-on" : ""}" data-act="exp" data-v="${esc(x.id)}" ${disabled ? "disabled" : ""} aria-pressed="${selected}">
           <span class="sr7-radio"></span>
           <span class="sr7-body">
-            <span class="sr7-title">${esc(x.name)}${x.badge ? `<span class="sr7-badge sr7-badge-pink">${esc(x.badge)}</span>` : ""}</span>
+            <span class="sr7-title">${esc(name)}${paren ? `<span class="sr7-paren">${esc(paren)}</span>` : ""}${x.badge ? `<span class="sr7-badge sr7-badge-pink">${esc(x.badge)}</span>` : ""}</span>
             <span class="sr7-desc" style="display:block">${esc(x.description)}</span>
             ${short ? `<span class="sr7-warn" style="display:block">Requiere mínimo ${x.minPartySize} jugadores</span>` : `<span class="sr7-est">${est}</span>`}
           </span>
           <span class="sr7-price">
-            ${price ? `<span class="sr7-amt" style="display:block">${money(price)}</span>` : ""}
-            <span class="sr7-per" style="display:block">por persona</span>
+            ${price ? `${byCourt ? '<span class="sr7-from" style="display:block">desde</span>' : ""}<span class="sr7-amt" style="display:block">${money(price)}</span>` : ""}
+            <span class="sr7-per" style="display:block">${unit}</span>
           </span>
         </button>`;
             })
@@ -3119,10 +3361,13 @@ const cfg = {
                 const per =
                     g.slots[0].chargeType === "reservation" ? "por cancha" : "por persona";
                 const hours = `${hhmm(g.slots[0].minutes)} a ${hm(g.slots[g.slots.length - 1].minutes + g.slots[0].duration)}`;
+                // En la tarjeta del escritorio el rango va solo ("1:00 a 2:45 pm");
+                // en móvil se conserva la copy del prototipo ("Inicio de …").
+                const range = wrap ? hours : `Inicio de ${hours}`;
                 return `${wrap ? '<div class="sr7-slot-card">' : ""}
         <div class="sr7-tarifa">
-          <div><h3>${esc(g.name)}</h3><p>Inicio de ${hours}</p></div>
-          <div class="sr7-price"><span class="sr7-amt" style="display:block;font-size:24px">${money(price)}</span><span class="sr7-per">${per}</span></div>
+          <div><h3>${esc(g.name)}</h3><p>${range}</p></div>
+          <div class="sr7-price"><span class="sr7-amt" style="display:block${wrap ? "" : ";font-size:24px"}">${money(price)}</span><span class="sr7-per">${per}</span></div>
         </div>
         <div class="sr7-grid4">${g.slots
             .map((s: TimeSlot) => {
@@ -3408,24 +3653,68 @@ const cfg = {
     };
 
     /* ---------- desktop ---------- */
-    const dStepsDone = (ctx: Sr7Ctx): number => {
-        if (ctx.S.step >= 6) return 6;
-        if (ctx.S.slotId !== null) return 5;
-        // Con fecha y experiencia elegidas, lo siguiente es el horario.
-        if (ctx.S.date && hasExperiences(ctx)) return ctx.S.exp ? 4 : 3;
-        if (ctx.S.date) return 4;
-        return 1;
+    /** Pasos internos (1-based) que existen en el escritorio, en orden. */
+    const desktopSteps = (ctx: Sr7Ctx): number[] => {
+        const out = [1, 2];
+        if (hasExperiences(ctx)) out.push(3);
+        out.push(4);
+        if (ctx.cfg.showExtras) out.push(5);
+        out.push(6);
+        return out;
     };
 
-    const dSteps = (ctx: Sr7Ctx, n: number): string => {
-        const names = visibleStepNames(ctx);
-        const pos = displayStep(ctx, n);
-        return `<div class="sr7-d-steps" aria-label="Avance de la reserva">${names
-            .map(
-                (t, i) =>
-                    `<span class="${i + 1 <= pos ? "sr7-on" : ""}" ${i + 1 === pos ? 'aria-current="step"' : ""}>${i + 1} ${t}</span>`,
-            )
-            .join("<i>—</i>")}</div>`;
+    /** Posición (1-based) de un paso interno dentro del stepper del escritorio. */
+    const desktopPos = (ctx: Sr7Ctx, step: number): number =>
+        Math.max(1, desktopSteps(ctx).indexOf(step) + 1);
+
+    /**
+     * Stepper del escritorio: se ve un paso a la vez. Los pasos ya completados
+     * se pueden tocar para volver a ellos; el actual y los que faltan no.
+     */
+    const dSteps = (ctx: Sr7Ctx): string => {
+        const cur = Math.min(ctx.S.step, 6);
+        return `<nav class="sr7-d-stepper" aria-label="Avance de la reserva"><ol>${desktopSteps(ctx)
+            .map((s: number, i: number) => {
+                // Se numera por posición visible (1..n), no por el id interno:
+                // así el stepper coincide con el encabezado de cada sección.
+                const pos = i + 1;
+                const name = STEP_NAMES[s - 1];
+                const done = s < cur;
+                const on = s === cur;
+                const inner = `<span class="sr7-num">${pos}</span><span class="sr7-lbl">${name}</span>`;
+                return `<li class="sr7-d-stp ${done ? "sr7-done" : ""} ${on ? "sr7-on" : ""}"${on ? ' aria-current="step"' : ""}>${
+                    done
+                        ? `<button type="button" data-act="stepjump" data-step="${s}" aria-label="Volver al paso ${pos}: ${name}">${inner}</button>`
+                        : inner
+                }</li>`;
+            })
+            .join("")}</ol></nav>`;
+    };
+
+    /**
+     * Fila de navegación del paso en curso: "Volver" al paso anterior visible
+     * y "Continuar" donde hace falta (jugadores y adicionales); en fecha,
+     * experiencia y horarios el avance es automático al elegir.
+     */
+    const dStepNav = (ctx: Sr7Ctx): string => {
+        const step = ctx.S.step;
+        const back =
+            step > 1
+                ? `<button type="button" class="sr7-d-btn-back" data-act="back">${ic(I.back, 18, 2.5)} Volver</button>`
+                : `<span></span>`;
+        const hint =
+            step === 2
+                ? "Elige un día para continuar"
+                : step === 3
+                  ? "Elige una experiencia para continuar"
+                  : "Elige un horario para continuar";
+        const next =
+            step === 1
+                ? `<button type="button" class="sr7-btn" data-act="next">Continuar</button>`
+                : step === 5
+                  ? `<button type="button" class="sr7-btn" data-act="topay" ${canPay(ctx) ? "" : "disabled"}>Continuar al pago</button>`
+                  : `<p class="sr7-d-hint">${hint}</p>`;
+        return `<div class="sr7-d-navrow">${back}${next}</div>`;
     };
 
     const dSecHead = (n: number, title: string, aside = ""): string =>
@@ -3548,28 +3837,32 @@ const cfg = {
       </aside>`;
     };
 
+    /** Sección del paso en curso: en el stepper del escritorio sólo se pinta una. */
+    const dSection = (ctx: Sr7Ctx): string => {
+        const step = ctx.S.step;
+        if (step === 1) {
+            return `<section class="sr7-d-sec">${dSecHead(1, "¿Cuántos juegan?", `Hasta ${ctx.cfg.maxPlayers} por reserva`)}${playersBox(ctx)}</section>`;
+        }
+        if (step === 2) {
+            return `<section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(2, "Elige tu fecha")}${datePicker(ctx)}</section>`;
+        }
+        if (step === 3 && hasExperiences(ctx)) {
+            return `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(3, "Elige tu experiencia")}${expCards(ctx)}</section>`;
+        }
+        if (step === 5 && ctx.cfg.showExtras) {
+            return `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(desktopPos(ctx, 5), "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`;
+        }
+        return `<section class="sr7-d-sec" id="sr7-sec-slots">${dSecHead(desktopPos(ctx, 4), "Elige tu horario", "Llega 20 min antes")}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>`;
+    };
+
     const dBuild = (ctx: Sr7Ctx): string => `
       <div class="sr7-d-wrap">
         <div class="sr7-d-title">
           <div>${titleHtml(ctx, "Arma tu reta")}${subtitleHtml(ctx, (ctx.venue?.address || "").replace(/\.$/, "") + " · Mar a dom")}</div>
-          ${dSteps(ctx, dStepsDone(ctx))}
         </div>
+        ${dSteps(ctx)}
         <div class="sr7-d-grid">
-          <main>
-            <section class="sr7-d-sec">${dSecHead(1, "¿Cuántos juegan?", `Hasta ${ctx.cfg.maxPlayers} por reserva`)}${playersBox(ctx)}</section>
-            <section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(2, "Elige tu fecha")}${datePicker(ctx)}</section>
-            ${
-                hasExperiences(ctx)
-                    ? `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(3, "Elige tu experiencia")}${expCards(ctx)}</section>`
-                    : ""
-            }
-            <section class="sr7-d-sec" id="sr7-sec-slots">${dSecHead(displayStep(ctx, 4), "Elige tu horario", "Llega 20 min antes")}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
-            ${
-                ctx.cfg.showExtras
-                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(displayStep(ctx, 5), "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
-                    : ""
-            }
-          </main>
+          <main>${dSection(ctx)}${dStepNav(ctx)}</main>
           ${dAside(ctx, "build")}
         </div>
       </div>`;
@@ -3582,8 +3875,8 @@ const cfg = {
             ${titleHtml(ctx, "Paga tu reta", false)}
             ${subtitleHtml(ctx, "Último paso. Tu horario queda apartado mientras completas tus datos.", false)}
           </div>
-          ${dSteps(ctx, 6)}
         </div>
+        ${dSteps(ctx)}
         <div class="sr7-d-grid"><main class="sr7-d-pay">${formHTML(ctx)}</main>${dAside(ctx, "pay")}</div>
       </div>`;
 
@@ -3642,6 +3935,10 @@ const cfg = {
         // el DOM y cualquier repintado (una carga en segundo plano, el
         // historial) lo destruiría a media confirmación.
         if (ctx.S.paying) return;
+        // En el escritorio, un paso que no existe (p. ej. adicionales ocultos
+        // tras un resize o un popstate) se normaliza antes de pintar: si no,
+        // el stepper se queda sin paso activo y la sección no corresponde.
+        if (isDesktop()) ctx.S.step = desktopStepOf(ctx, ctx.S.step);
         const views: Record<number, string> = {
             1: vPax(ctx),
             2: vDate(ctx),
@@ -3843,10 +4140,34 @@ const cfg = {
     /* ================================================================
        Navegación
        ================================================================ */
-    const go = (ctx: Sr7Ctx, step: number, dir: "f" | "b" = "f", replace = false): void => {
+    /** Alinea la entrada actual del historial con el paso en curso (sin apilar). */
+    const syncHistory = (ctx: Sr7Ctx): void => {
+        try {
+            history.replaceState({ step: ctx.S.step, idx: ctx.histIdx }, "");
+        } catch {
+            /* historial no disponible */
+        }
+    };
+
+    /** Paso equivalente en el escritorio: los pasos que no existen se saltan. */
+    const desktopStepOf = (ctx: Sr7Ctx, step: number): number => {
+        if (step === 3 && !hasExperiences(ctx)) return 4;
+        if (step === 5 && !ctx.cfg.showExtras) return 4;
+        return step;
+    };
+
+    const go = (
+        ctx: Sr7Ctx,
+        step: number,
+        dir: "f" | "b" = "f",
+        replace = false,
+    ): void => {
         ctx.S.step = step;
         ctx.S.dir = dir;
+        // Cualquier navegación cancela un avance de experiencia pendiente.
+        ctx.pendingExpAdvance = null;
         const idx = ((history.state as any)?.idx || 0) + (replace ? 0 : 1);
+        ctx.histIdx = idx;
         try {
             if (replace) history.replaceState({ step, idx }, "");
             else history.pushState({ step, idx }, "");
@@ -3856,9 +4177,24 @@ const cfg = {
         render(ctx, true);
     };
 
+    /**
+     * Retroceso del escritorio: se calcula el paso anterior visible y se
+     * repinta SIN tocar el historial.
+     *
+     * El historial no es una fuente fiable para retroceder: el navegador puede
+     * fusionar o descartar entradas, así que después de un salto del stepper
+     * la entrada de abajo ya no es "el paso anterior". Con el paso calculado,
+     * "Volver" y el atrás del navegador siempre van hacia atrás.
+     */
+    const backTo = (ctx: Sr7Ctx, step: number): void => {
+        leaveTo(ctx, step);
+        syncHistory(ctx);
+    };
+
     const leaveTo = (ctx: Sr7Ctx, step: number): void => {
         if (ctx.S.step === 6 && step < 6) ctx.S.holdEnd = null;
-        ctx.S.step = step;
+        ctx.pendingExpAdvance = null;
+        ctx.S.step = isDesktop() ? desktopStepOf(ctx, step) : step;
         ctx.S.dir = "b";
         render(ctx, true);
     };
@@ -3868,7 +4204,13 @@ const cfg = {
 
     /** Paso anterior en móvil (y en escritorio al salir del pago). */
     const prevStep = (ctx: Sr7Ctx): number => {
-        if (isDesktop() && ctx.S.step === 6) return 5;
+        if (isDesktop()) {
+            // En el stepper del escritorio los pasos que no existen se saltan.
+            if (ctx.S.step === 6) return ctx.cfg.showExtras ? 5 : 4;
+            if (ctx.S.step === 5) return 4;
+            if (ctx.S.step === 4) return hasExperiences(ctx) ? 3 : 2;
+            return Math.max(1, ctx.S.step - 1);
+        }
         if (ctx.S.step === 4 && !hasExperiences(ctx)) return 2;
         return Math.max(1, ctx.S.step - 1);
     };
@@ -3897,6 +4239,8 @@ const cfg = {
         let s = Math.max(1, Math.min(7, step));
         // Sin experiencias que elegir, el paso 3 no existe.
         if (s === 3 && !hasExperiences(ctx)) s = 4;
+        // En el stepper del escritorio, sin adicionales, el paso 5 tampoco.
+        if (s === 5 && isDesktop() && !ctx.cfg.showExtras) s = 4;
         // La confirmación es terminal: con código de reserva no se degrada; sin
         // él, el objetivo 7 cae al pago y pasa por el tope de la selección.
         if (s === 7 && ctx.S.code) return 7;
@@ -4418,6 +4762,8 @@ const cfg = {
             uid: uidCounter,
             live: document.createElement("div"),
             lastAnnounced: "",
+            histIdx: 0,
+            pendingExpAdvance: null,
             stripe: null,
             stripeLoading: null,
             stripeNode: null,
@@ -4446,6 +4792,7 @@ const cfg = {
         ctx.S.step = clampStep(ctx, ctx.S.step);
         try {
             history.replaceState({ step: ctx.S.step, idx: 0 }, "");
+            ctx.histIdx = 0;
         } catch {
             /* historial no disponible */
         }
@@ -4473,7 +4820,24 @@ const cfg = {
                         clearSlot(ctx);
                         ctx.S.step = clampStep(ctx, ctx.S.step);
                     }
-                    render(ctx);
+                    // En el stepper del escritorio, elegir la experiencia avanza
+                    // al horario, pero sólo con la disponibilidad de la fecha ya
+                    // resuelta: avanzar mientras carga deja una lista provisional
+                    // que puede devolver al huésped al paso 3 con el historial
+                    // desalineado. Si carga, se marca como pendiente y el avance
+                    // lo hace `loadAvailability` al resolver.
+                    if (isDesktop() && ctx.S.exp && !expInvalid(ctx)) {
+                        if (ctx.loadingSlots) {
+                            ctx.pendingExpAdvance = ctx.S.exp;
+                            render(ctx);
+                        } else {
+                            ctx.pendingExpAdvance = null;
+                            go(ctx, 4);
+                        }
+                    } else {
+                        ctx.pendingExpAdvance = null;
+                        render(ctx);
+                    }
                     break;
                 }
                 case "next": {
@@ -4498,9 +4862,23 @@ const cfg = {
                     break;
                 }
                 case "back": {
+                    if (isDesktop()) {
+                        // En el escritorio el stepper manda: "Volver" siempre va
+                        // al paso anterior visible, sin depender del historial.
+                        backTo(ctx, prevStep(ctx));
+                        break;
+                    }
                     const state = history.state as any;
                     if (state && state.idx > 0 && state.step === ctx.S.step) history.back();
                     else leaveTo(ctx, prevStep(ctx));
+                    break;
+                }
+                case "stepjump": {
+                    // Sólo hacia atrás: los pasos completados del stepper.
+                    const target = clampStep(ctx, Number(b.dataset.step));
+                    if (!Number.isFinite(target) || target >= ctx.S.step) return;
+                    if (ctx.S.step === 6) ctx.S.holdEnd = null;
+                    backTo(ctx, target);
                     break;
                 }
                 case "topay": {
@@ -4525,12 +4903,19 @@ const cfg = {
                     const promo = ctx.experiences.find((x) => x.badge);
                     if (promo && ctx.S.exp !== promo.id && expAvailableOnDate(ctx, promo, ctx.S.date)) {
                         ctx.S.exp = promo.id;
-                        ctx.S.time = null;
-                        ctx.S.slotId = null;
-                        ctx.S.slotTime = "";
-                        ctx.S.tarifa = null;
+                        clearSlot(ctx);
+                        // La experiencia cambió: el avance pendiente ya no aplica.
+                        ctx.pendingExpAdvance = null;
                     }
-                    render(ctx);
+                    // En el stepper del escritorio la sección de experiencia sólo
+                    // existe en su paso: se lleva al huésped ahí.
+                    if (isDesktop() && hasExperiences(ctx) && ctx.S.date && ctx.S.step !== 3) {
+                        if (ctx.S.step === 6) ctx.S.holdEnd = null;
+                        if (3 < ctx.S.step) backTo(ctx, 3);
+                        else go(ctx, 3);
+                    } else {
+                        render(ctx);
+                    }
                     ctx.app.querySelector("#sr7-sec-exp")?.scrollIntoView({ behavior: "smooth", block: "start" });
                     break;
                 }
@@ -4554,12 +4939,17 @@ const cfg = {
                     const date = parseKey(v ?? "");
                     ctx.S.date = date;
                     clearSlot(ctx);
+                    // Cambiar de fecha invalida un avance de experiencia pendiente.
+                    ctx.pendingExpAdvance = null;
                     // La experiencia elegida puede no operar ese día: se suelta ya,
                     // sin esperar a que llegue la disponibilidad.
                     const exp = currentExp(ctx);
                     if (exp && !dayOkFor(exp, date)) ctx.S.exp = null;
                     ctx.S.step = clampStep(ctx, ctx.S.step);
-                    render(ctx);
+                    // En el stepper del escritorio, elegir la fecha avanza al
+                    // paso siguiente (experiencia u horarios).
+                    if (isDesktop()) go(ctx, afterDateStep(ctx));
+                    else render(ctx);
                     break;
                 }
                 case "time": {
@@ -4568,7 +4958,18 @@ const cfg = {
                     const slot = currentSlot(ctx);
                     ctx.S.slotTime = slot?.time ?? "";
                     ctx.S.tarifa = b.dataset.g ?? null;
-                    render(ctx);
+                    // En el stepper del escritorio, elegir el horario avanza: a
+                    // los adicionales si existen o directo al pago si no.
+                    if (isDesktop() && canPay(ctx)) {
+                        if (ctx.cfg.showExtras) {
+                            go(ctx, 5);
+                        } else {
+                            ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
+                            go(ctx, 6);
+                        }
+                    } else {
+                        render(ctx);
+                    }
                     break;
                 }
                 case "passes": {
@@ -4627,7 +5028,9 @@ const cfg = {
                     ctx.S.time = null;
                     ctx.S.slotId = null;
                     ctx.S.tarifa = null;
-                    go(ctx, isDesktop() ? 1 : 4, "b", true);
+                    // Se vuelve al paso de horarios, también en el stepper del
+                    // escritorio (ya no se pintan todas las secciones).
+                    go(ctx, 4, "b", true);
                     break;
                 }
                 case "ics":
@@ -4713,11 +5116,17 @@ const cfg = {
         window.addEventListener("popstate", () => {
             const state = history.state as any;
             const target = state?.step || 1;
+            // El `idx` de la entrada dice si el popstate fue atrás o adelante:
+            // las posiciones físicas del navegador no son fiables (puede
+            // fusionar o descartar entradas).
+            const wasBack = (state?.idx || 0) <= ctx.histIdx;
+            ctx.histIdx = state?.idx || 0;
             // Con el pago en curso no se navega: un repintado destruiría el Card
             // Element a media confirmación y se perdería el resultado.
             if (ctx.S.paying) {
                 try {
-                    history.pushState({ step: ctx.S.step, idx: (state?.idx || 0) + 1 }, "");
+                    ctx.histIdx += 1;
+                    history.pushState({ step: ctx.S.step, idx: ctx.histIdx }, "");
                 } catch {
                     /* historial no disponible */
                 }
@@ -4728,10 +5137,23 @@ const cfg = {
                 ctx.S = initialState();
                 ctx.S.demo = demo;
                 try {
-                    history.replaceState({ step: 1, idx: state?.idx || 0 }, "");
+                    history.replaceState({ step: 1, idx: ctx.histIdx }, "");
                 } catch {
                     /* historial no disponible */
                 }
+                render(ctx, true);
+                return;
+            }
+            if (isDesktop()) {
+                // En el escritorio, atrás = paso anterior visible (el stepper
+                // manda); adelante = el paso de la entrada a la que se llegó.
+                if (wasBack) {
+                    backTo(ctx, prevStep(ctx));
+                    return;
+                }
+                const step = clampStep(ctx, target);
+                ctx.S.step = step;
+                ctx.S.dir = "f";
                 render(ctx, true);
                 return;
             }
@@ -4746,6 +5168,21 @@ const cfg = {
         });
 
         window.setInterval(() => tick(ctx), 1000);
+
+        // Al cruzar el corte de escritorio, si el paso en curso no existe en el
+        // modo nuevo (p. ej. adicionales ocultos), se repinta: si no, el
+        // stepper se queda sin paso activo hasta la siguiente interacción.
+        try {
+            window
+                .matchMedia("(min-width: 1024px)")
+                .addEventListener("change", () => {
+                    if (isDesktop() && desktopStepOf(ctx, ctx.S.step) !== ctx.S.step) {
+                        render(ctx, false);
+                    }
+                });
+        } catch {
+            /* sin matchMedia: el siguiente repintado normaliza el paso */
+        }
 
         render(ctx);
     };
