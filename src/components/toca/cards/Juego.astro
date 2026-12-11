@@ -1,6 +1,8 @@
 ---
 import { getStrapiUrl } from "../../../lib/strapi.js";
 import { Image } from "astro:assets";
+import type { Boton } from "../elements/Button.astro";
+import Button from "../elements/Button.astro";
 
 interface Props {
     titulo?: string;
@@ -9,6 +11,7 @@ interface Props {
     descripcion?: string;
     bullets?: { id?: number; texto?: string }[];
     variante?: "mint" | "rosa";
+    boton_link?: Boton;
 }
 
 const {
@@ -17,7 +20,8 @@ const {
     imagen = null,
     descripcion = "",
     bullets = [],
-    variante = "mint"
+    variante = "mint",
+    boton_link
 } = Astro.props;
 
 const imgSrc = getStrapiUrl(imagen);
@@ -27,8 +31,8 @@ const esRosa = variante === "rosa";
 const colorVariante = esRosa ? "var(--surface-brand-secondary)" : "var(--brand-interactive-base)";
 ---
 
-<article class="card-juego" style={`--color-variante: ${colorVariante};`}>
-    <header class="cabecera">
+<article class="card-juego relative" style={`--color-variante: ${colorVariante};`}>
+    <header class="cabecera rea">
         <span class="titulo">{titulo}</span>
         {descriptor && <span class="descriptor">{descriptor}</span>}
     </header>
@@ -44,20 +48,33 @@ const colorVariante = esRosa ? "var(--surface-brand-secondary)" : "var(--brand-i
         }
     </div>
 
-    {descripcion && <p class="descripcion">{descripcion}</p>}
+    <div class="flex flex-1 flex-col justify-between">
+        <div>
 
-    {
-        Array.isArray(bullets) && bullets.length > 0 && (
-            <ul class="lista">
-                {bullets.map((item) => (
-                    <li>
-                        <span class="vineta" aria-hidden="true" />
-                        <span>{item.texto}</span>
-                    </li>
-                ))}
-            </ul>
-        )
-    }
+            {descripcion && <p class="descripcion">{descripcion}</p>}
+
+            {
+                Array.isArray(bullets) && bullets.length > 0 && (
+                    <ul class="lista">
+                        {bullets.map((item) => (
+                            <li>
+                                <span class="vineta" aria-hidden="true" />
+                                <span>{item.texto}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )
+            }
+        </div>
+
+        {boton_link && (
+            <div class="relative animate-fade-in-up delay-300">
+                <Button botones={[boton_link]} clase=""/>
+            </div>
+        )}
+
+    </div>
+
 </article>
 
 <style>
