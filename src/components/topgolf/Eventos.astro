@@ -356,8 +356,8 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
     const buttonMenu = document.querySelectorAll('.menu-toggle')
 
     const paxGC = document.getElementById('pax-gc');
-    const paxBoli = document.getElementById('pax-teens');
-    const paxTeens = document.getElementById('pax-boli');
+    const paxBoli = document.getElementById('pax-boli');
+    const paxTeens = document.getElementById('pax-teens');
     
 
     let pluginIdValue;
@@ -382,7 +382,7 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
             if(paxGC && paxBoli && paxTeens) {
                 if(pluginIdValue == 14106) {
                     paxGC.classList.toggle('hidden')
-                } else if(pluginIdValue == 14101){
+                } else if(pluginIdValue == 14347){
                     paxBoli.classList.toggle('hidden')
                 } else {
                     paxTeens.classList.toggle('hidden')
@@ -407,7 +407,7 @@ const calendarDataUri = `url("data:image/svg+xml;utf8,${encodeURIComponent(Calen
         
         window.dispatchEvent(new CustomEvent('update-booking-plugin', {
             detail: { 
-                pluginId: pluginIdValue == 14106 ? 42 : 44,
+                pluginId: 42,
                 vendedorId: pluginIdValue,
                 pax: paxModalGC.value
             }
