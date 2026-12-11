@@ -5,7 +5,8 @@
 import TituloSeccion from "./cards/TituloSeccion.astro";
 import CardJuego from "./cards/Juego.astro";
 import CardVideoTutorial from "./cards/VideoTutorial.astro";
-
+import type { Boton } from "./elements/Button.astro";
+import Button from "./elements/Button.astro";
 interface Props {
     titulo_seccion?: string;
     subtitulo?: string;
@@ -16,6 +17,7 @@ interface Props {
     color_fondo_override?: string | null;
     cards?: any[];
     video_tutorial?: any;
+    Boton?: Boton;
 }
 
 const {
@@ -27,7 +29,8 @@ const {
     subtituloHtmlTag = null,
     color_fondo_override = null,
     cards = [],
-    video_tutorial = null
+    video_tutorial = null,
+    Boton
 } = Astro.props;
 ---
 
@@ -42,10 +45,15 @@ const {
             url_enlace={url_enlace}
         />
 
-        <div class="grid grid-cols-1! md:grid-cols-2! xl:grid-cols-3!">
+        <div class="grid grid-cols-1! md:grid-cols-2! xl:grid-cols-3! mb-12">
             {Array.isArray(cards) && cards.map((card) => <CardJuego {...card} />)}
-            {video_tutorial && <CardVideoTutorial {...video_tutorial} />}
         </div>
+
+        {Boton && (
+            <div class="relative animate-fade-in-up delay-300 flex justify-center">
+                <Button botones={Boton} clase="flex flex-col md:flex-row gap-4"/>
+            </div>
+        )}
     </div>
 </section>
 

@@ -13,11 +13,13 @@ interface CardData {
 interface Props {
     titulo_seccion?: string;
     tarjetas: CardData[];
+    padding_top: string
 }
 
 const {
     titulo_seccion = "ALL EVENTS",
-    tarjetas = []
+    tarjetas = [],
+    padding_top,
 } = Astro.props;
 const defaultEvents = Array(6).fill({
     id: 999,
@@ -27,9 +29,13 @@ const defaultEvents = Array(6).fill({
 });
 
 const dataToRender = tarjetas.length > 0 ? tarjetas : defaultEvents;
+const paddingTop = padding_top || '10.5rem';
 ---
 
-<section class="bg-[var(--surface-brand-primary)] py-12 px-4 md:px-12 w-full relative">
+<section 
+    class="bg-[var(--surface-brand-primary)] py-12 px-4 md:px-12 w-full relative"
+    style={padding_top ? `padding-top: ${paddingTop}` : ""}
+    >
 
     <h2 class="font-(family-name:--font-titling-gothic-fb-extended-bold) text-center text-3xl md:text-5xl font-bold uppercase tracking-tighter text-[var(--accent-feedback-strong)] mb-12">
         {titulo_seccion}

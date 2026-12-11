@@ -34,9 +34,26 @@ const esAssetLocal = Boolean(imagen?.src);
 ---
 
 <article class="plan-card">
-    <header class="plan-cabecera">
-        <span class="plan-titulo">{titulo}</span>
-        <span class="plan-precio">{precio}</span>
+    <header 
+        class="plan-cabecera"
+        class:list={[
+                {
+                    'grid grid-cols-[1fr_45%]': precio,
+                    'flex w-full': !precio
+                }
+            ]}
+    >
+        <span 
+            class="plan-titulo"
+            class:list={[
+                {
+                    'w-full': !precio
+                }
+            ]}
+        >{titulo}</span>
+        {precio && (
+            <span class="plan-precio">{precio}</span>
+        )}
     </header>
 
     {badge && <span class="plan-badge border-3 border-(--surface-brand-primary)">{badge}</span>}
@@ -88,13 +105,13 @@ const esAssetLocal = Boolean(imagen?.src);
         container-type: inline-size;
     }
 
-    .plan-cabecera {
+    /* .plan-cabecera {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: 1fr 35%;
         align-items: stretch;
         gap: 0;
         margin-bottom: 0;
-    }
+    } */
 
     .plan-titulo {
         min-width: 0;
@@ -105,24 +122,24 @@ const esAssetLocal = Boolean(imagen?.src);
         text-transform: uppercase;
         /* 5.5cqw: el tamano sigue al ancho de la card, asi el titulo no parte
            a media palabra en cards estrechas (2 columnas en tablet). */
-        font-size: clamp(0.8rem, 5.5cqw, 1.35rem);
+        font-size: .85rem;
         line-height: 1;
         padding: 0.65rem 0.55rem;
-        overflow-wrap: break-word;
     }
 
     .plan-precio {
         background: var(--surface-brand-secondary);
         color: var(--surface-brand-primary);
-        font-family: var(--font-titling-gothic-fb-extended-bold);
+        font-family: var(--font-titling-gothic-fb-skyline);
         font-weight: 700;
         text-transform: uppercase;
-        font-size: clamp(0.75rem, 4.6cqw, 1.15rem);
+        font-size: 1.75rem;
         line-height: 1;
         padding: 0.65rem 0.55rem;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        white-space: nowrap;
+        justify-content: center;
     }
 
     .plan-badge {
