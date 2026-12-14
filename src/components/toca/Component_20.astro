@@ -200,7 +200,14 @@ const getOptions = (optionsStr?: string) => {
 ---
 
 <section class="w-full bg-(--surface-brand-primary) py-12">
-    <div class="container mx-auto px-4 md:px-8">
+    <div 
+        class="container mx-auto px-4 md:px-8"
+        class:list={[
+            {
+                'lg:max-w-240': !is_two_column
+            }
+        ]}    
+    >
         <!-- Header -->
          <div 
             class="grid"
