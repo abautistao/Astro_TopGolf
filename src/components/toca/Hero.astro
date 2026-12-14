@@ -152,7 +152,7 @@ const HeadingTag = getHeadingTag(nivel_heading);
                         {hero_card.map(card => (
                             <div class="border-2 border-(--brand-interactive-base) p-4 max-w-lg" style={card.card_color ? `border-color: ${card.card_color}` : ""}>
                                 <h3 class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[20px] mb-2" style={card.card_color ? `color: ${card.card_color}` : ""}>{card.hero_card_title}</h3>
-                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[12px]" set:html={stringifyRichText(card.hero_card_description)}></div>
+                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[10px]" set:html={stringifyRichText(card.hero_card_description)}></div>
                             </div>
                         ))}
                     </div>
