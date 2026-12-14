@@ -107,8 +107,8 @@ const {
 ---
 
 <footer class="trigger-anim-footer w-full bg-black text-[var(--accent-feedback-strong)]">
-    <div class="container mx-auto px-4 md:px-0">
-        <div class="footer-menu grid grid-cols-1 md:grid-cols-[220px_270px_1fr_1fr] justify-center gap-6 py-8">
+    <div class="container mx-auto px-4 md:px-8">
+        <div class="footer-menu grid grid-cols-1 lg:grid-cols-[220px_270px_1fr_1fr] justify-center gap-6 py-8">
             <div class="footer-logo">
                 {logoPrincipal && (
                     <Image src={getStrapiUrl(logoPrincipal)} alt="Logo principal" width={220} height={130} class="h-14! md:h-16! w-auto! object-contain!" />
@@ -118,10 +118,10 @@ const {
             <div class="menu-horarios-1 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-2 md:order-1">
                 <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6">
                     <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary)">{titulo_columna_1}</h4>
-                    <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! md:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
+                    <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! lg:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
                 </button>
 
-                <div class="schedule footer-accordion-content font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) hidden! md:flex! flex-col! gap-1.5! mt-3! md:mt-4!">
+                <div class="schedule footer-accordion-content font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!">
                     <div set:html={stringifyRichText(texto_columna_1)}></div>
                 </div>
             </div>
@@ -145,13 +145,13 @@ const {
                 </div>
             </div>
 
-            <div class="menu-aboutus md:pl-12 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-3">
+            <div class="menu-aboutus lg:pl-12 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-3">
                 <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6">
                     <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary)">{titulo_columna_3}</h4>
-                    <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! md:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
+                    <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! lg:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
                 </button>
 
-                <div set:html={stringifyRichText(texto_columna_3)} class="map-aboutus footer-accordion-content font-(family-name:--font-sharp-sans-medium) hidden! md:flex! flex-col! gap-1.5! mt-3! md:mt-4!"></div>
+                <div set:html={stringifyRichText(texto_columna_3)} class="map-aboutus footer-accordion-content font-(family-name:--font-sharp-sans-medium) hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!"></div>
             </div>
         </div>
 
@@ -250,14 +250,14 @@ const {
     </div>
 
     <div class="footer-bottom bg-[var(--brand-interactive-base)] py-4 lg:py-2 border-4 border-black h-auto min-h-[115px] lg:min-h-[47px]">
-        <div class="container mx-auto px-4 md:px-0">
-            <div class="flex flex-col md:flex-row justify-center md:justify-between items-center">
-                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-start gap-6 order-2 md:order-1">
+        <div class="container mx-auto px-4 md:px-8">
+            <div class="flex flex-col lg:flex-row justify-center md:justify-between items-center">
+                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-start gap-6 order-2 lg:order-1">
                     {linksLeft.map((link: any) => (
                         <a class="text-md md:text-sm text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
                     ))}
                 </div>
-                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-center md:justify-end gap-3 md:gap-6 underline decoration-1 underline-offset-3 order-1 md:order-2 mb-6 md:mb-0">
+                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-center md:justify-end gap-3 md:gap-6 underline decoration-1 underline-offset-3 order-1 lg:order-2 mb-6 lg:mb-0">
                     {linksRight.map((link: any) => (
                         <a class="text-md md:text-sm text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
                     ))}

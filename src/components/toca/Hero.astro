@@ -92,9 +92,9 @@ const paddingTop = hero_padding_top || '10.5rem';
     class="hero bg-(--surface-brand-primary) py-12 md:pb-14 overflow-hidden"
     style={color_fondo ? `background-color: ${color_fondo};padding-top: ${paddingTop}` : ""}
 >
-    <div class="container mx-auto px-4 md:px-0">
+    <div class="container mx-auto px-4 md:px-8">
         <div 
-            class="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 md:items-center"
+            class="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16 md:items-center"
             >
             
             <!-- Left Column: Content -->
@@ -133,7 +133,7 @@ const paddingTop = hero_padding_top || '10.5rem';
                 )}
 
                 {has_card && (
-                    <div class="border-2 border-(--brand-interactive-base) p-4" style={card_border_color ? `border-color: ${card_border_color}` : ""}>
+                    <div class="border-2 border-(--brand-interactive-base) p-4 w-full" style={card_border_color ? `border-color: ${card_border_color}` : ""}>
                         <h3 class="font-(family-name:--font-sharp-sans-bold) text-(--accent-feedback-strong) mb-2" style={title_card_color ? `color: ${title_card_color}` : ""}>{title_card}</h3>
                         <div class="font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong)" style={card_description_color ? `color: ${card_description_color}` : ""} set:html={stringifyRichText(card_description)}></div>
                     </div>
