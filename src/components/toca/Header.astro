@@ -55,7 +55,7 @@ const isLinkActiveOrChild = (link: any) => {
 ---
 <header class="w-full z-50 bg-(--surface-brand-primary) font-(family-name:--font-titling-gothic-fb-extended-bold) fixed top-0">
     <div class="header-top py-4 hidden md:flex bg-black">
-        <div class="container mx-auto px-4 md:px-0">
+        <div class="container mx-auto px-4 md:px-8">
             <div class="flex justify-between w-full font-bold ">
                 <!-- Horario / Text -->
                  <div class="header-time flex gap-6">
@@ -80,7 +80,7 @@ const isLinkActiveOrChild = (link: any) => {
 
     <!-- Main Navigation Bar -->
     <div class="header-main">
-        <div class="container mx-auto px-4 md:px-0">
+        <div class="container mx-auto px-4 md:px-8">
             <div class="flex! items-center! justify-between">
                 <div class="py-4">
                     <!-- Logo -->
@@ -89,7 +89,7 @@ const isLinkActiveOrChild = (link: any) => {
                         {logoUrl && (
                             <Image
                                 src={logoUrl}
-                                alt="Acuario"
+                                alt="Logo TOCA Social"
                                 width="120"
                                 height="80"
                                 class="hidden! md:block! h-15! object-contain"
@@ -99,7 +99,7 @@ const isLinkActiveOrChild = (link: any) => {
                         {logoMobileUrl && (
                             <Image
                                 src={logoMobileUrl}
-                                alt="Acuario Mobile"
+                                alt="Logo TOCA Social Mobile"
                                 width="120"
                                 height="80"
                                 class="block! md:hidden! h-15 object-contain py-1"
@@ -110,7 +110,7 @@ const isLinkActiveOrChild = (link: any) => {
 
                 
                 <!-- Desktop Links -->
-                <nav class="hidden! md:flex! items-center! justify-center! gap-6! h-full! grow!">
+                <nav class="hidden! lg:flex! items-center! justify-center! gap-6! h-full! grow!">
                     {links.map((link: any) => (
                         <div class="relative group h-full py-4 flex items-center">
                             <a
@@ -155,12 +155,12 @@ const isLinkActiveOrChild = (link: any) => {
                 </nav>
                 
                 {ctaButtonRaw && (
-                    <div class="relative animate-fade-in-up delay-300 hidden md:block">
+                    <div class="relative animate-fade-in-up delay-300 hidden lg:block">
                         <Button botones={buttons} />
                     </div>
                 )}
                 <!-- Mobile Info & Hamburger -->
-                <div class="flex! md:hidden! items-center! gap-2!">
+                <div class="flex! lg:hidden! items-center! gap-2!">
                     {ctaButtonRaw && (
                         <div class="relative animate-fade-in-up delay-300">
                             <Button botones={buttons} />

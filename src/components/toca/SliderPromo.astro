@@ -19,7 +19,7 @@ const lista = Array.isArray(slides) ? slides : [];
     style={color_fondo_override ? `background: ${color_fondo_override}` : undefined}
     x-data={`{ actual: 0, total: ${lista.length} }`}
 >
-    <div class="container mx-auto px-0 md:px-0">
+    <div class="container mx-auto px-0 md:px-8">
         <div class="pista">
             {
                 lista.map((slide, i) => (

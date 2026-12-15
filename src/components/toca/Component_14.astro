@@ -54,7 +54,7 @@ const categories = categorias_faq?.length > 0 ? categorias_faq : fallbackData;
     class="trigger-anim-faq w-full bg-(--surface-brand-primary) py-12! lg:py-10!"
     x-data="{ activeTab: 0 }"
 >
-    <div class="anim-fade container! mx-auto! px-4! md:px-0!">
+    <div class="anim-fade container! mx-auto! px-4! md:px-8!">
 
         <div class="text-center! mb-12!">
             { subtitulo && (
@@ -72,7 +72,7 @@ const categories = categorias_faq?.length > 0 ? categorias_faq : fallbackData;
 
         <div class="grid gap-6" class:list={[
             {
-                'grid-cols-1 md:grid-cols-[320px_1fr]': is_two_column
+                'grid-cols-1 lg:grid-cols-[320px_1fr]': is_two_column
             }
         ]}>
             <div class:list={[
