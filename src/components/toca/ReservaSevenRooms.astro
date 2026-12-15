@@ -220,29 +220,6 @@ const cfg = {
         letter-spacing: -0.01em;
     }
 
-    /*
-     * Títulos de cada paso/sección: llevan la misma tipografía que el título
-     * principal ("Reserva tu partida", `.sr7-display`): familia Titling
-     * Gothic, peso 700 (el @font-face sólo declara ese peso, con 800 el
-     * navegador sintetizaría una negrita falsa), mayúsculas y tracking
-     * cerrado. No se toca el tamaño de cada título (viene de su regla o de su
-     * `style` inline) ni su interlineado, para que nada se desborde en móvil.
-     */
-    .sr7-root .sr7-d-sec-head h2,
-    .sr7-root .sr7-section-head h2,
-    .sr7-root form h2,
-    .sr7-root .sr7-tips h2 {
-        font-family: var(--font-titling-gothic-fb-extended-bold);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: -0.005em;
-    }
-
-    /* El número de paso no es un título: conserva la tipografía del bloque. */
-    .sr7-root .sr7-d-sec-head h2 .sr7-num {
-        font-family: var(--font-sharp-sans-medium);
-    }
-
     .sr7-muted {
         color: var(--sr7-muted);
     }
