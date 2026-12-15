@@ -2307,9 +2307,19 @@ const cfg = {
         "Noviembre",
         "Diciembre",
     ];
-    const STEP_NAMES = ["Jugadores", "Fecha", "Experiencia", "Horarios", "Adicionales", "Pago"];
+    /**
+     * Pasos internos del flujo, en el orden nuevo: la experiencia se elige antes
+     * que la fecha, y el calendario y los horarios viven en el mismo paso.
+     */
+    const STEP_PAX = 1;
+    const STEP_EXP = 2;
+    const STEP_DATE = 3;
+    const STEP_EXTRAS = 4;
+    const STEP_PAY = 5;
+    const STEP_CONFIRM = 6;
+    const STEP_NAMES = ["Jugadores", "Experiencia", "Fecha y horario", "Adicionales", "Pago"];
     /** Versión del estado guardado: lo guardado con el orden anterior de pasos se descarta. */
-    const STATE_VERSION = 2;
+    const STATE_VERSION = 3;
     const HOLD_SECONDS = 600; // apartado de 10 min (H1)
     const PLAYER_PASS_PRICE = 49; // precio del Player Pass (sin campo en el CMS)
     const UPGRADE_DEMO_ID = "sr7-upgrade";
@@ -2582,14 +2592,6 @@ const cfg = {
     const expMatchesSlot = (exp: Experience, slot: TimeSlot): boolean =>
         !(exp.durationMinutes > 0) || slot.duration === exp.durationMinutes;
 
-    /** Clave de la disponibilidad que corresponde a la fecha y pax actuales. */
-    const availKeyFor = (ctx: Sr7Ctx): string =>
-        ctx.S.date ? `${dateKey(ctx.S.date)}|${ctx.S.players}` : "";
-
-    /** ¿La disponibilidad en memoria es la de la fecha y pax actuales? */
-    const availFresh = (ctx: Sr7Ctx): boolean =>
-        !!ctx.availability && !ctx.loadingSlots && ctx.availKey === availKeyFor(ctx);
-
     /**
      * ¿Sirve la duración para discriminar los horarios de hoy? Sólo cuando alguna
      * experiencia publica duración y algún horario del día tiene esa misma
@@ -2614,14 +2616,6 @@ const cfg = {
         return all.filter((s: TimeSlot) => expMatchesSlot(exp, s));
     };
 
-    /** ¿La experiencia tiene horarios reservables en la fecha elegida? */
-    const expAvailableOnDate = (ctx: Sr7Ctx, exp: Experience, d: Date | null): boolean => {
-        if (!d) return false;
-        if (!dayOkFor(exp, d)) return false;
-        if (!availFresh(ctx)) return true; // sin disponibilidad vigente (cargando, ausente o de otra fecha/pax): sólo la regla de días
-        return expSlots(ctx, exp).some((s: TimeSlot) => s.available);
-    };
-
     /** Suelta el horario elegido y lo que depende de él. */
     const clearSlot = (ctx: Sr7Ctx): void => {
         ctx.S.slotId = null;
@@ -2631,19 +2625,48 @@ const cfg = {
     };
 
     /**
+     * Elige otra experiencia: suelta el horario (nunca queda un `slotId` de la
+     * experiencia anterior) y, si la fecha ya elegida no es un día en que la
+     * nueva opere, también la suelta para que el huésped elija otra.
+     */
+    const selectExp = (ctx: Sr7Ctx, id: string | null): void => {
+        ctx.S.exp = id;
+        clearSlot(ctx);
+        const exp = currentExp(ctx);
+        if (ctx.S.date && exp && !dayOkFor(exp, ctx.S.date)) ctx.S.date = null;
+        ctx.S.step = clampStep(ctx, ctx.S.step);
+    };
+
+    /**
      * ¿Hay experiencias que elegir? Si el CMS las oculta o la API no publica
      * ninguna, el paso de experiencia no existe y no se filtra por experiencia.
      */
     const hasExperiences = (ctx: Sr7Ctx): boolean =>
         ctx.cfg.showExperiences && ctx.experiences.length > 0;
 
-    /** Nombres de los pasos visibles: sin experiencias que elegir, el paso 3 no existe. */
+    /**
+     * ¿Existe este paso interno? Sin experiencias que elegir, el paso de
+     * experiencia no existe. En escritorio, sin extras, la sección de
+     * adicionales tampoco se pinta (el paso móvil del Player Pass sí existe).
+     */
+    const stepExists = (ctx: Sr7Ctx, step: number): boolean => {
+        if (step === STEP_EXP) return hasExperiences(ctx);
+        if (step === STEP_EXTRAS) return isDesktop() ? ctx.cfg.showExtras : true;
+        return step >= STEP_PAX && step <= STEP_PAY;
+    };
+
+    /** Nombres de los pasos visibles, en orden. */
     const visibleStepNames = (ctx: Sr7Ctx): string[] =>
-        hasExperiences(ctx) ? STEP_NAMES : STEP_NAMES.filter((_, i) => i !== 2);
+        STEP_NAMES.filter((_, i) => stepExists(ctx, i + 1));
 
     /** Posición visible (1-based) de un paso interno. */
-    const displayStep = (ctx: Sr7Ctx, step: number): number =>
-        hasExperiences(ctx) ? step : step > 3 ? step - 1 : step;
+    const displayStep = (ctx: Sr7Ctx, step: number): number => {
+        let pos = 0;
+        for (let i = STEP_PAX; i <= Math.min(step, STEP_PAY); i++) {
+            if (stepExists(ctx, i)) pos += 1;
+        }
+        return pos;
+    };
 
     const windowDays = (ctx: Sr7Ctx): Date[] => {
         const today = new Date();
@@ -2779,7 +2802,7 @@ const cfg = {
         // La confirmación es terminal y con el pago en curso no se toca la
         // selección: una respuesta que llega tarde no puede sacar al huésped de
         // su confirmación ni invalidar el horario que se está cobrando.
-        if (ctx.S.step === 7 || ctx.S.paying) return;
+        if (ctx.S.step === STEP_CONFIRM || ctx.S.paying) return;
         const key = `${dateKey(ctx.S.date)}|${ctx.S.players}`;
         if (key === ctx.availKey) return;
         ctx.availKey = key;
@@ -2813,21 +2836,20 @@ const cfg = {
         // selección: una respuesta que llega tarde no puede sacar al huésped de
         // su confirmación ni invalidar el horario que se está cobrando. Se
         // invalida la clave para que el siguiente repintado la vuelva a pedir.
-        if (ctx.S.step === 7 || ctx.S.paying) {
+        if (ctx.S.step === STEP_CONFIRM || ctx.S.paying) {
             ctx.availKey = "";
             ctx.loadingSlots = false;
             return;
         }
         ctx.availability = result;
         ctx.loadingSlots = false;
-        // La disponibilidad manda: si la experiencia elegida se quedó sin
-        // horarios reservables en esta fecha, se sueltan la experiencia y el
-        // horario (un horario sin experiencia no puede llegar al pago).
         // Una experiencia guardada que ya no se publica no puede quedarse
         // seleccionada: se suelta antes de validar el horario.
         if (ctx.S.exp && !currentExp(ctx)) ctx.S.exp = null;
-        const exp = currentExp(ctx);
-        if (exp && !expAvailableOnDate(ctx, exp, ctx.S.date)) ctx.S.exp = null;
+        // La disponibilidad manda sobre el horario: si el elegido ya no está
+        // disponible con la experiencia de la fecha, se suelta. La experiencia
+        // se conserva (se elige antes que la fecha): si ese día no tiene
+        // horarios, la lista lo dice y el huésped prueba con otro día.
         const stillValid =
             ctx.S.slotId !== null &&
             (!hasExperiences(ctx) || currentExp(ctx) !== null) &&
@@ -2967,17 +2989,12 @@ const cfg = {
       </div>`;
 
     const expCards = (ctx: Sr7Ctx): string => {
-        if (!ctx.S.date) {
-            return `<div class="sr7-empty">Elige una fecha para ver las experiencias disponibles.</div>`;
-        }
-        // Sólo las experiencias con disponibilidad en la fecha elegida (S10).
-        const items = ctx.experiences.filter((x: Experience) =>
-            expAvailableOnDate(ctx, x, ctx.S.date),
-        );
+        // La experiencia se elige antes que la fecha: se muestran todas las
+        // publicadas, sin filtrar por la disponibilidad de un día que todavía
+        // no existe. Los días en que no opera se apagan en el calendario.
+        const items = ctx.experiences;
         if (!items.length) {
-            return ctx.loadingSlots
-                ? `<div class="sr7-loading">Buscando experiencias para esta fecha…</div>`
-                : `<div class="sr7-empty">No hay experiencias disponibles para esta fecha. Prueba con otro día.</div>`;
+            return `<div class="sr7-empty">No hay experiencias disponibles por ahora.</div>`;
         }
         return `<div class="sr7-exp-list">${items
             .map((x: Experience) => {
@@ -3005,13 +3022,14 @@ const cfg = {
     };
 
     const vPax = (ctx: Sr7Ctx): string => {
+        const names = visibleStepNames(ctx);
         return `
       <main class="sr7-screen">
         <div class="sr7-topbar">
           <div class="sr7-logo">TOCA <em>Social</em></div>
-          <div class="sr7-step">Paso 1 de ${visibleStepNames(ctx).length}<span class="sr7-sn"> · ${STEP_NAMES[0]}</span>${ctx.S.demo ? ` <span class="sr7-demo-flag">Demo</span>` : ""}</div>
+          <div class="sr7-step">Paso 1 de ${names.length}<span class="sr7-sn"> · ${names[0]}</span>${ctx.S.demo ? ` <span class="sr7-demo-flag">Demo</span>` : ""}</div>
         </div>
-        <div class="sr7-progress"><i style="width:${100 / visibleStepNames(ctx).length}%"></i></div>
+        <div class="sr7-progress"><i style="width:${100 / names.length}%"></i></div>
         ${titleHtml(ctx, "Arma tu reta")}
         ${subtitleHtml(ctx, ctx.venue?.name ?? "")}
         <div class="sr7-section-head"><h2 style="font-size:18px">¿Cuántos juegan?</h2><small>Hasta ${ctx.cfg.maxPlayers} por reserva</small></div>
@@ -3019,21 +3037,7 @@ const cfg = {
       </main>
       <div class="sr7-bar">
         <div class="sr7-sum"><small>${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}</small></div>
-        <button class="sr7-btn" data-act="next">Elegir fecha</button>
-      </div>`;
-    };
-
-    const vDate = (ctx: Sr7Ctx): string => {
-        const ready = !!ctx.S.date;
-        return `
-      <main class="sr7-screen">
-        ${topbar(ctx, 2, `${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
-        ${titleHtml(ctx, "¿Cuándo juegan?", false)}
-        ${datePicker(ctx)}
-      </main>
-      <div class="sr7-bar">
-        <div class="sr7-sum"><small>${dateLabel(ctx.S.date)}</small></div>
-        <button class="sr7-btn" data-act="next" ${ready ? "" : "disabled"}>${hasExperiences(ctx) ? "Elegir experiencia" : "Elegir horario"}</button>
+        <button class="sr7-btn" data-act="next">${hasExperiences(ctx) ? "Elegir experiencia" : "Elegir fecha y horario"}</button>
       </div>`;
     };
 
@@ -3041,12 +3045,10 @@ const cfg = {
         const e = currentExp(ctx);
         const bad = expInvalid(ctx);
         const lo = e && e.price ? `${money(e.price)} por persona` : "Elige tu experiencia";
-        // Mientras se cargan los horarios de la fecha elegida, la lista de
-        // experiencias es provisional: no se avanza.
-        const ready = !!e && !bad && !ctx.loadingSlots;
+        const ready = !!e && !bad;
         return `
       <main class="sr7-screen">
-        ${topbar(ctx, 3, `${dateLabel(ctx.S.date)} · ${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
+        ${topbar(ctx, STEP_EXP, `${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
         ${titleHtml(ctx, "Elige tu experiencia", false)}
         ${expCards(ctx)}
       </main>
@@ -3056,7 +3058,7 @@ const cfg = {
                 ? `<span class="sr7-min-help" role="alert">Mínimo ${e?.minPartySize} jugadores</span>`
                 : `<b>${lo}</b>`
         }</div>
-        <button class="sr7-btn" data-act="next" ${ready ? "" : "disabled"}>Elegir horario</button>
+        <button class="sr7-btn" data-act="next" ${ready ? "" : "disabled"}>Elegir fecha y horario</button>
       </div>`;
     };
 
@@ -3064,6 +3066,7 @@ const cfg = {
         const days = windowDays(ctx);
         const first = days[0];
         const last = days[days.length - 1];
+        const exp = currentExp(ctx);
         const title =
             first.getMonth() === last.getMonth()
                 ? `${MONTHS[first.getMonth()]}`
@@ -3071,10 +3074,12 @@ const cfg = {
         const dates = days
             .map((x: Date, i: number) => {
                 const closed = isClosed(x);
+                // La experiencia elegida manda: los días en que no opera se apagan.
+                const off = !!exp && !dayOkFor(exp, x);
                 const on = sameDay(x, ctx.S.date);
                 const showMon = i === 0 || x.getDate() === 1;
-                const label = `${DOW[x.getDay()]} ${x.getDate()} de ${MONTHS[x.getMonth()]}${closed ? ", cerrado" : ""}`;
-                return `<button class="sr7-day ${on ? "sr7-on" : ""} ${closed ? "sr7-closed" : ""}" data-act="day" data-v="${dateKey(x)}" ${closed ? "disabled" : ""} aria-label="${label}" aria-pressed="${on}">
+                const label = `${DOW[x.getDay()]} ${x.getDate()} de ${MONTHS[x.getMonth()]}${closed ? ", cerrado" : off ? ", no disponible" : ""}`;
+                return `<button class="sr7-day ${on ? "sr7-on" : ""} ${closed ? "sr7-closed" : ""}" data-act="day" data-v="${dateKey(x)}" ${closed || off ? "disabled" : ""} aria-label="${label}" aria-pressed="${on}">
             ${showMon ? `<span class="sr7-mon">${MON[x.getMonth()]}</span>` : ""}<span>${DOW[x.getDay()]}</span><b>${x.getDate()}</b></button>`;
             })
             .join("");
@@ -3138,17 +3143,23 @@ const cfg = {
             .join("");
     };
 
-    const vSlots = (ctx: Sr7Ctx): string => {
+    /**
+     * Paso único de fecha y horario: primero el calendario y, ya con un día
+     * elegido, los horarios de la experiencia debajo, en la misma pantalla.
+     */
+    const vDateSlots = (ctx: Sr7Ctx): string => {
         const sel = ctx.S.slotId !== null;
         const slot = currentSlot(ctx);
         const priceNow =
             sel && slot
                 ? `${money(slotBaseCost(slot, ctx.S.players))} · ${esc(expName(ctx))}`
                 : "Elige un horario";
+        const who = hasExperiences(ctx) ? ` · ${esc(expName(ctx))}` : "";
         return `
       <main class="sr7-screen">
-        ${topbar(ctx, 4, `${dateLabel(ctx.S.date)} · ${esc(expName(ctx))}`)}
-        ${titleHtml(ctx, "¿A qué hora juegan?", false)}
+        ${topbar(ctx, STEP_DATE, `${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}${who}`)}
+        ${titleHtml(ctx, "¿Cuándo juegan?", false)}
+        ${datePicker(ctx)}
         ${slotsHTML(ctx)}
         <div class="sr7-note">${ic(I.clock, 22)}<span>Llega 20 minutos antes para registrar a tu grupo. El juego empieza a la hora reservada.</span></div>
       </main>
@@ -3209,7 +3220,7 @@ const cfg = {
         const when = slot ? `${hm(slot.minutes)}` : "";
         return `
       <main class="sr7-screen">
-        ${topbar(ctx, 5, `${dateLabel(ctx.S.date)} · ${when} · ${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
+        ${topbar(ctx, STEP_EXTRAS, `${dateLabel(ctx.S.date)} · ${when} · ${ctx.S.players} jugador${ctx.S.players > 1 ? "es" : ""}`)}
         ${titleHtml(ctx, "Prepara tu reta", false)}
         ${passBox(ctx)}
         ${
@@ -3333,7 +3344,7 @@ const cfg = {
         const slot = currentSlot(ctx);
         return `
       <main class="sr7-screen">
-        ${topbar(ctx, 6, timerHTML(ctx))}
+        ${topbar(ctx, STEP_PAY, timerHTML(ctx))}
         <div class="sr7-summary">
           <div class="sr7-head"><span class="sr7-display">${esc(expName(ctx))}</span><span>${dateLabel(ctx.S.date)} · ${slot ? hm(slot.minutes) : ""}</span></div>
           ${linesHTML(ctx)}
@@ -3409,12 +3420,13 @@ const cfg = {
 
     /* ---------- desktop ---------- */
     const dStepsDone = (ctx: Sr7Ctx): number => {
-        if (ctx.S.step >= 6) return 6;
-        if (ctx.S.slotId !== null) return 5;
-        // Con fecha y experiencia elegidas, lo siguiente es el horario.
-        if (ctx.S.date && hasExperiences(ctx)) return ctx.S.exp ? 4 : 3;
-        if (ctx.S.date) return 4;
-        return 1;
+        if (ctx.S.step >= STEP_PAY) return STEP_PAY;
+        // Con horario elegido, lo siguiente son los adicionales (o el pago si no hay).
+        if (ctx.S.slotId !== null) return stepExists(ctx, STEP_EXTRAS) ? STEP_EXTRAS : STEP_PAY;
+        if (ctx.S.date) return STEP_DATE;
+        // La experiencia se elige antes que la fecha.
+        if (stepExists(ctx, STEP_EXP)) return ctx.S.exp ? STEP_DATE : STEP_EXP;
+        return STEP_PAX;
     };
 
     const dSteps = (ctx: Sr7Ctx, n: number): string => {
@@ -3432,7 +3444,7 @@ const cfg = {
         `<div class="sr7-d-sec-head"><h2><span class="sr7-num">${n}</span>${title}</h2>${aside ? `<small>${aside}</small>` : ""}</div>`;
 
     const dHeader = (ctx: Sr7Ctx): string => {
-        if (ctx.S.step === 6) {
+        if (ctx.S.step === STEP_PAY) {
             return `
       <header class="sr7-d-nav"><div class="sr7-d-nav-in">
         <div class="sr7-logo">TOCA <em>Social</em></div>
@@ -3515,7 +3527,7 @@ const cfg = {
                   ? `<span class="sr7-min-help" role="alert">${esc(minMsg(ctx))}</span>`
                   : sel
                     ? "Pago seguro · Enlace por correo o tarjeta en línea"
-                    : "Elige fecha, experiencia y horario para continuar";
+                    : "Elige experiencia, fecha y horario para continuar";
         return `
       <aside class="sr7-d-aside">
         <div class="sr7-d-res">
@@ -3556,17 +3568,16 @@ const cfg = {
         </div>
         <div class="sr7-d-grid">
           <main>
-            <section class="sr7-d-sec">${dSecHead(1, "¿Cuántos juegan?", `Hasta ${ctx.cfg.maxPlayers} por reserva`)}${playersBox(ctx)}</section>
-            <section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(2, "Elige tu fecha")}${datePicker(ctx)}</section>
+            <section class="sr7-d-sec">${dSecHead(displayStep(ctx, STEP_PAX), "¿Cuántos juegan?", `Hasta ${ctx.cfg.maxPlayers} por reserva`)}${playersBox(ctx)}</section>
             ${
                 hasExperiences(ctx)
-                    ? `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(3, "Elige tu experiencia")}${expCards(ctx)}</section>`
+                    ? `<section class="sr7-d-sec" id="sr7-sec-exp">${dSecHead(displayStep(ctx, STEP_EXP), "Elige tu experiencia")}${expCards(ctx)}</section>`
                     : ""
             }
-            <section class="sr7-d-sec" id="sr7-sec-slots">${dSecHead(displayStep(ctx, 4), "Elige tu horario", "Llega 20 min antes")}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
+            <section class="sr7-d-sec" id="sr7-sec-date">${dSecHead(displayStep(ctx, STEP_DATE), "Elige tu fecha y horario", "Llega 20 min antes")}${datePicker(ctx)}<div class="sr7-d-slots">${slotsHTML(ctx, true)}</div></section>
             ${
                 ctx.cfg.showExtras
-                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(displayStep(ctx, 5), "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
+                    ? `<section class="sr7-d-sec" id="sr7-sec-extras">${dSecHead(displayStep(ctx, STEP_EXTRAS), "Prepara tu reta", extrasList(ctx).length ? "Comida lista al llegar" : "")}${dPass(ctx)}${dFoodHTML(ctx)}</section>`
                     : ""
             }
           </main>
@@ -3582,14 +3593,14 @@ const cfg = {
             ${titleHtml(ctx, "Paga tu reta", false)}
             ${subtitleHtml(ctx, "Último paso. Tu horario queda apartado mientras completas tus datos.", false)}
           </div>
-          ${dSteps(ctx, 6)}
+          ${dSteps(ctx, STEP_PAY)}
         </div>
         <div class="sr7-d-grid"><main class="sr7-d-pay">${formHTML(ctx)}</main>${dAside(ctx, "pay")}</div>
       </div>`;
 
     const desktopView = (ctx: Sr7Ctx): string => {
-        if (ctx.S.step <= 5) return dHeader(ctx) + dBuild(ctx);
-        if (ctx.S.step === 6) return dHeader(ctx) + dPay(ctx);
+        if (ctx.S.step <= STEP_EXTRAS) return dHeader(ctx) + dBuild(ctx);
+        if (ctx.S.step === STEP_PAY) return dHeader(ctx) + dPay(ctx);
         return dHeader(ctx) + `<div class="sr7-d-confirm">${vConfirm(ctx)}</div>`;
     };
 
@@ -3643,13 +3654,12 @@ const cfg = {
         // historial) lo destruiría a media confirmación.
         if (ctx.S.paying) return;
         const views: Record<number, string> = {
-            1: vPax(ctx),
-            2: vDate(ctx),
-            3: vExp(ctx),
-            4: vSlots(ctx),
-            5: vExtras(ctx),
-            6: vPay(ctx),
-            7: vConfirm(ctx),
+            [STEP_PAX]: vPax(ctx),
+            [STEP_EXP]: vExp(ctx),
+            [STEP_DATE]: vDateSlots(ctx),
+            [STEP_EXTRAS]: vExtras(ctx),
+            [STEP_PAY]: vPay(ctx),
+            [STEP_CONFIRM]: vConfirm(ctx),
         };
         const prevStrip = ctx.app.querySelector("[data-sr7-days]")?.scrollLeft ?? null;
         const desk = isDesktop();
@@ -3664,7 +3674,7 @@ const cfg = {
         if (ctx.S.expired) {
             (ctx.app.querySelector('[data-act="expired-ok"]') as HTMLElement | null)?.focus();
         }
-        if (ctx.S.step <= 6 && ctx.S.slotId !== null) {
+        if (ctx.S.step <= STEP_PAY && ctx.S.slotId !== null) {
             announce(ctx, `Total ${money(total(ctx))}`);
         }
         saveState(ctx);
@@ -3679,11 +3689,11 @@ const cfg = {
             }
             ctx.S.centerDay = false;
         }
-        if (ctx.S.step === 6) {
+        if (ctx.S.step === STEP_PAY) {
             tick(ctx);
             validate(ctx, false);
         }
-        if (ctx.S.step === 5 || isDesktop()) {
+        if (ctx.S.step === STEP_EXTRAS || isDesktop()) {
             void loadExtras(ctx);
         }
         void loadAvailability(ctx);
@@ -3769,7 +3779,7 @@ const cfg = {
        Timer (H1 / H15)
        ================================================================ */
     const tick = (ctx: Sr7Ctx): void => {
-        if (!ctx.S.holdEnd || ctx.S.step !== 6 || ctx.S.expired) return;
+        if (!ctx.S.holdEnd || ctx.S.step !== STEP_PAY || ctx.S.expired) return;
         const left = Math.max(0, Math.round((ctx.S.holdEnd - Date.now()) / 1000));
         const el = ctx.app.querySelector("[data-sr7-tleft]");
         if (el) el.textContent = `${Math.floor(left / 60)}:${pad2(left % 60)}`;
@@ -3787,7 +3797,7 @@ const cfg = {
        ================================================================ */
     const saveState = (ctx: Sr7Ctx): void => {
         try {
-            if (ctx.S.step === 7) {
+            if (ctx.S.step === STEP_CONFIRM) {
                 sessionStorage.removeItem(ctx.storeKey);
                 return;
             }
@@ -3826,7 +3836,7 @@ const cfg = {
                 saved.slotId = null;
                 saved.tarifa = null;
             }
-            if (saved.holdEnd && saved.holdEnd < Date.now() && saved.step === 6) {
+            if (saved.holdEnd && saved.holdEnd < Date.now() && saved.step === STEP_PAY) {
                 saved.expired = true;
             }
             ctx.S = { ...initialState(), ...saved, centerDay: true };
@@ -3857,20 +3867,20 @@ const cfg = {
     };
 
     const leaveTo = (ctx: Sr7Ctx, step: number): void => {
-        if (ctx.S.step === 6 && step < 6) ctx.S.holdEnd = null;
+        if (ctx.S.step === STEP_PAY && step < STEP_PAY) ctx.S.holdEnd = null;
         ctx.S.step = step;
         ctx.S.dir = "b";
         render(ctx, true);
     };
 
-    /** Paso al que sigue la fecha: experiencia (3) o directamente horarios (4) si no hay experiencias que elegir. */
-    const afterDateStep = (ctx: Sr7Ctx): number => (hasExperiences(ctx) ? 3 : 4);
+    /** Paso al que sigue el de jugadores: experiencia, o fecha y horario si no hay experiencias que elegir. */
+    const afterPaxStep = (ctx: Sr7Ctx): number => (hasExperiences(ctx) ? STEP_EXP : STEP_DATE);
 
     /** Paso anterior en móvil (y en escritorio al salir del pago). */
     const prevStep = (ctx: Sr7Ctx): number => {
-        if (isDesktop() && ctx.S.step === 6) return 5;
-        if (ctx.S.step === 4 && !hasExperiences(ctx)) return 2;
-        return Math.max(1, ctx.S.step - 1);
+        let s = Math.min(ctx.S.step, STEP_PAY) - 1;
+        while (s > STEP_PAX && !stepExists(ctx, s)) s -= 1;
+        return Math.max(STEP_PAX, s);
     };
 
     /** ¿Ya se puede pasar al pago? Fecha, experiencia resuelta (si hay que elegirla) y horario. */
@@ -3880,27 +3890,27 @@ const cfg = {
         (!hasExperiences(ctx) || (!!currentExp(ctx) && !expInvalid(ctx)));
 
     /**
-     * Paso más lejano al que se puede llegar con la selección actual. Los pasos
-     * 2 (fecha) y 4 (horarios) son los que sirven para elegir, así que no
-     * exigen tener nada elegido; los demás sí.
+     * Paso más lejano al que se puede llegar con la selección actual. El paso
+     * de fecha y horario es el que sirve para elegir, así que no exige tener
+     * nada elegido; los demás sí.
      */
     const maxStep = (ctx: Sr7Ctx): number => {
-        if (!ctx.S.date) return 2;
-        if (hasExperiences(ctx) && (!currentExp(ctx) || expInvalid(ctx))) return 3;
-        if (!ctx.S.slotId) return 4;
-        if (!ctx.S.holdEnd) return 5;
-        return 6;
+        if (hasExperiences(ctx) && (!currentExp(ctx) || expInvalid(ctx))) return STEP_EXP;
+        if (!ctx.S.date || ctx.S.slotId === null) return STEP_DATE;
+        if (!ctx.S.holdEnd) return STEP_EXTRAS;
+        return STEP_PAY;
     };
 
     /** Paso alcanzable más cercano al pedido (estado guardado, historial y reconciliación). */
     const clampStep = (ctx: Sr7Ctx, step: number): number => {
-        let s = Math.max(1, Math.min(7, step));
-        // Sin experiencias que elegir, el paso 3 no existe.
-        if (s === 3 && !hasExperiences(ctx)) s = 4;
+        let s = Math.max(STEP_PAX, Math.min(STEP_CONFIRM, step));
+        // Sin experiencias que elegir, el paso de experiencia no existe.
+        if (s === STEP_EXP && !stepExists(ctx, STEP_EXP)) s = STEP_DATE;
         // La confirmación es terminal: con código de reserva no se degrada; sin
-        // él, el objetivo 7 cae al pago y pasa por el tope de la selección.
-        if (s === 7 && ctx.S.code) return 7;
-        if (s === 7) s = 6;
+        // él, el objetivo de confirmación cae al pago y pasa por el tope de la
+        // selección.
+        if (s === STEP_CONFIRM && ctx.S.code) return STEP_CONFIRM;
+        if (s === STEP_CONFIRM) s = STEP_PAY;
         return Math.min(s, maxStep(ctx));
     };
 
@@ -4300,7 +4310,7 @@ const cfg = {
             }
             ctx.S.paying = false;
             ctx.S.holdEnd = null;
-            go(ctx, 7);
+            go(ctx, STEP_CONFIRM);
         } catch (error: any) {
             // El mensaje de Stripe (o del proxy) se muestra al huésped.
             ctx.S.error =
@@ -4468,32 +4478,24 @@ const cfg = {
                     break;
                 }
                 case "exp": {
-                    if (ctx.S.exp !== v) {
-                        ctx.S.exp = v ?? null;
-                        clearSlot(ctx);
-                        ctx.S.step = clampStep(ctx, ctx.S.step);
-                    }
+                    if (ctx.S.exp !== v) selectExp(ctx, v ?? null);
                     render(ctx);
                     break;
                 }
                 case "next": {
-                    if (ctx.S.step === 1) {
-                        go(ctx, 2);
-                    } else if (ctx.S.step === 2) {
-                        if (!ctx.S.date) return;
-                        go(ctx, afterDateStep(ctx));
-                    } else if (ctx.S.step === 3) {
-                        // Con la disponibilidad de la fecha aún cargando, la lista
-                        // de experiencias es provisional: no se avanza.
-                        if (!ctx.S.exp || expInvalid(ctx) || ctx.loadingSlots) return;
-                        go(ctx, 4);
-                    } else if (ctx.S.step === 4) {
+                    if (ctx.S.step === STEP_PAX) {
+                        go(ctx, afterPaxStep(ctx));
+                    } else if (ctx.S.step === STEP_EXP) {
+                        if (!ctx.S.exp || expInvalid(ctx)) return;
+                        go(ctx, STEP_DATE);
+                    } else if (ctx.S.step === STEP_DATE) {
+                        // El paso pide fecha y horario: sin ambos no se avanza.
                         if (!canPay(ctx)) return;
-                        go(ctx, 5);
-                    } else if (ctx.S.step === 5) {
+                        go(ctx, STEP_EXTRAS);
+                    } else if (ctx.S.step === STEP_EXTRAS) {
                         if (!canPay(ctx)) return;
                         ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
-                        go(ctx, 6);
+                        go(ctx, STEP_PAY);
                     }
                     break;
                 }
@@ -4506,11 +4508,11 @@ const cfg = {
                 case "topay": {
                     if (!canPay(ctx)) return;
                     ctx.S.holdEnd = Date.now() + HOLD_SECONDS * 1000;
-                    go(ctx, 6);
+                    go(ctx, STEP_PAY);
                     break;
                 }
                 case "reservar": {
-                    if (ctx.S.step === 7) {
+                    if (ctx.S.step === STEP_CONFIRM) {
                         const demo = ctx.S.demo;
                         ctx.S = initialState();
                         ctx.S.demo = demo;
@@ -4523,13 +4525,7 @@ const cfg = {
                 case "promo-tri": {
                     ev.preventDefault();
                     const promo = ctx.experiences.find((x) => x.badge);
-                    if (promo && ctx.S.exp !== promo.id && expAvailableOnDate(ctx, promo, ctx.S.date)) {
-                        ctx.S.exp = promo.id;
-                        ctx.S.time = null;
-                        ctx.S.slotId = null;
-                        ctx.S.slotTime = "";
-                        ctx.S.tarifa = null;
-                    }
+                    if (promo && ctx.S.exp !== promo.id) selectExp(ctx, promo.id);
                     render(ctx);
                     ctx.app.querySelector("#sr7-sec-exp")?.scrollIntoView({ behavior: "smooth", block: "start" });
                     break;
@@ -4554,10 +4550,6 @@ const cfg = {
                     const date = parseKey(v ?? "");
                     ctx.S.date = date;
                     clearSlot(ctx);
-                    // La experiencia elegida puede no operar ese día: se suelta ya,
-                    // sin esperar a que llegue la disponibilidad.
-                    const exp = currentExp(ctx);
-                    if (exp && !dayOkFor(exp, date)) ctx.S.exp = null;
                     ctx.S.step = clampStep(ctx, ctx.S.step);
                     render(ctx);
                     break;
@@ -4618,7 +4610,7 @@ const cfg = {
                     ctx.S.code = "DEMO-0000";
                     ctx.S.paying = false;
                     ctx.S.holdEnd = null;
-                    go(ctx, 7);
+                    go(ctx, STEP_CONFIRM);
                     break;
                 }
                 case "expired-ok": {
@@ -4627,7 +4619,7 @@ const cfg = {
                     ctx.S.time = null;
                     ctx.S.slotId = null;
                     ctx.S.tarifa = null;
-                    go(ctx, isDesktop() ? 1 : 4, "b", true);
+                    go(ctx, isDesktop() ? STEP_PAX : STEP_DATE, "b", true);
                     break;
                 }
                 case "ics":
@@ -4723,7 +4715,7 @@ const cfg = {
                 }
                 return;
             }
-            if (ctx.S.step === 7) {
+            if (ctx.S.step === STEP_CONFIRM) {
                 const demo = ctx.S.demo;
                 ctx.S = initialState();
                 ctx.S.demo = demo;
