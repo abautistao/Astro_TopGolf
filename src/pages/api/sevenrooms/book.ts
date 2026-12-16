@@ -26,8 +26,9 @@ import { getSevenRoomsToken } from "../../../lib/sevenrooms";
  * valida siempre y lo compara contra el subtotal de la reserva. Si no viaja,
  * la reserva se rechaza con `Invalid payment_subtotal value: None != 80000`.
  * El valor autoritativo sale de `POST /venues/{venue_id}/calculate_prices`
- * (`total_costs.reservation_subtotal`); los extras NO forman parte de él
- * (se declaran en `upgrade_inventories`).
+ * (`total_costs.reservation_subtotal`). Los extras se declaran en
+ * `upgrade_inventories` y además se SUMAN a `payment_subtotal`: el paylink
+ * cobra la suma de los campos `payment_*`, no los upgrades por sí solos.
  */
 
 const PAYLINK_CANCEL_MINUTES = 60;
@@ -425,6 +426,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
      * Si nada de esto está disponible no se manda el campo: es mejor que
      * SevenRooms diga cuál espera (`None != 80000`) que mandar un valor
      * inventado.
+     *
+     * A ese subtotal de la reserva se le SUMAN los extras (en centavos):
+     * SevenRooms calcula el importe del paylink como la suma de los campos
+     * `payment_*` y no agrega por su cuenta los precios de
+     * `upgrade_inventories`. Si el horario es `advanced_payment`, SevenRooms
+     * exige que `payment_subtotal` coincida con el cargo de la regla y
+     * rechazará la reserva cuando hay extras.
      */
     let paymentSubtotalCents: number | null = null;
 
@@ -457,7 +465,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     if (paymentSubtotalCents !== null && paymentSubtotalCents > 0) {
-      form.set("payment_subtotal", String(paymentSubtotalCents));
+      const extrasCents = resolvedUpgrades.reduce(
+        (acc, u) => acc + Math.round(u.price * 100) * u.quantity,
+        0,
+      );
+      form.set("payment_subtotal", String(paymentSubtotalCents + extrasCents));
     }
 
     const upstream = `${SEVENROOMS_API}/venues/${encodeURIComponent(venue_id)}/book`;
