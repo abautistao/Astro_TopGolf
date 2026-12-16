@@ -84,7 +84,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         `;
     }).join('');
 
-    const subjectData = `Nuevo Lead NEWSLETTER: ${data.get('Nombre') || ''}`;
+    const subjectData = `Nuevo Lead NEWSLETTER: ${data.get('email') || ''}`;
         
     try {
         const { data: emailData, error } = await resend.emails.send({
