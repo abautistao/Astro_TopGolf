@@ -92,19 +92,19 @@ const HeadingTag = getHeadingTag(nivel_heading);
 ---
 
 <section 
-    class="hero bg-(--surface-brand-primary) py-12 md:pb-14 overflow-hidden"
+    class="hero bg-(--surface-brand-primary) py-12! md:pb-14! overflow-hidden"
     style={color_fondo ? `background-color: ${color_fondo};padding-top: ${paddingTop}` : ""}
 >
-    <div class="container mx-auto px-4 md:px-8">
+    <div class="container! mx-auto! px-4! md:px-8!">
         <div 
-            class="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16 md:items-center"
+            class="grid! grid-cols-1! lg:grid-cols-2! gap-12! md:gap-16! md:items-center!"
             >
             
             <!-- Left Column: Content -->
-            <div class="flex flex-col gap-6 items-center md:items-start text-center md:text-left z-10">
+            <div class="flex! flex-col! gap-6! items-center! md:items-start! text-center! md:text-left! z-10!">
                 
                 {subtitle && (
-                    <span class="w-full font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-highlight-primary)] text-[12px] md:text-[14px] font-medium md:font-bold tracking-[0.05em] uppercase"
+                    <span class="w-full! font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-highlight-primary)]! text-[12px]! md:text-[14px]! font-medium! md:font-bold! tracking-[0.05em]! uppercase!"
                         style={subtitle_color ? `color: ${subtitle_color}` : 'color: var(--surface-brand-secondary)'}
                     >
                         {subtitle}
@@ -112,11 +112,11 @@ const HeadingTag = getHeadingTag(nivel_heading);
                 )}
     
                 {title && (
-                    <HeadingTag class="font-(family-name:--font-titling-gothic-fb-skyline)! text-(--neutral-text-inverted)] text-5xl md:text-7xl  uppercase leading-tigh  md:leading-[1.2]"
+                    <HeadingTag class="font-(family-name:--font-titling-gothic-fb-skyline)! text-(--neutral-text-inverted)]! text-5xl! md:text-7xl!  uppercase! leading-tigh!  md:leading-[1.2]!"
                         style={title_color ? `color: ${title_color}`: 'color: #F7F8FC'}
                         >
                         {outline_title && (
-                            <span class="block title-outline text-transparent" style={outline_title_color ? `-webkit-text-stroke: 2px ${outline_title_color}` : '--webkit-text-stroke: 2px var(--brand-interactive-base)'}>{outline_title}</span>
+                            <span class="block! title-outline text-transparent" style={outline_title_color ? `-webkit-text-stroke: 2px ${outline_title_color}` : '--webkit-text-stroke: 2px var(--brand-interactive-base)'}>{outline_title}</span>
                         )}
                         {title}
                     </HeadingTag>
@@ -124,35 +124,35 @@ const HeadingTag = getHeadingTag(nivel_heading);
     
                 {description && (
                     <div
-                        class="main-description font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) text-[16px] font-normal leading-[1.4]"
+                        class="main-description font-(family-name:--font-sharp-sans-medium)! text-(--accent-feedback-strong)! text-[16px]! font-normal! leading-[1.4]!"
                         set:html={stringifyRichText(description)}
                     />
                 )}
     
                 {Boton && (
-                    <div class="relative animate-fade-in-up delay-300">
-                        <Button botones={Boton} clase="flex flex-col md:flex-row gap-4"/>
+                    <div class="relative! animate-fade-in-up delay-300">
+                        <Button botones={Boton} clase="flex! flex-col! md:flex-row! gap-4!"/>
                     </div>
                 )}
 
                 {has_card && (
-                    <div class="border-2 border-(--brand-interactive-base) p-4 w-full" style={card_border_color ? `border-color: ${card_border_color}` : ""}>
-                        <h3 class="font-(family-name:--font-sharp-sans-bold) text-(--accent-feedback-strong) mb-2" style={title_card_color ? `color: ${title_card_color}` : ""}>{title_card}</h3>
-                        <div class="font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong)" style={card_description_color ? `color: ${card_description_color}` : ""} set:html={stringifyRichText(card_description)}></div>
+                    <div class="border-2! border-(--brand-interactive-base)! p-4! w-full!" style={card_border_color ? `border-color: ${card_border_color}` : ""}>
+                        <h3 class="font-(family-name:--font-sharp-sans-bold)! text-(--accent-feedback-strong)! mb-2!" style={title_card_color ? `color: ${title_card_color}` : ""}>{title_card}</h3>
+                        <div class="font-(family-name:--font-sharp-sans-medium)! text-(--accent-feedback-strong)!" style={card_description_color ? `color: ${card_description_color}` : ""} set:html={stringifyRichText(card_description)}></div>
                     </div>
                 )}
 
                 {has_cards && (
                     <div 
-                        class="grid grid-cols-1 gap-4 w-full"
+                        class="grid! grid-cols-1! gap-4! w-full!"
                         class:list={
-                            hero_card_columns ? `md:grid-cols-${hero_card_columns}` : 'md:grid-cols-3'
+                            hero_card_columns ? `md:grid-cols-${hero_card_columns}!` : 'md:grid-cols-3!'
                         }
                     >
                         {hero_card.map(card => (
-                            <div class="border-2 border-(--brand-interactive-base) p-4 max-w-lg" style={card.card_color ? `border-color: ${card.card_color}` : ""}>
-                                <h3 class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[20px] mb-2" style={card.card_color ? `color: ${card.card_color}` : ""}>{card.hero_card_title}</h3>
-                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong) text-[10px]" set:html={stringifyRichText(card.hero_card_description)}></div>
+                            <div class="border-2! border-(--brand-interactive-base)! p-4! max-w-lg!" style={card.card_color ? `border-color: ${card.card_color}` : ""}>
+                                <h3 class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong)! text-[20px]! mb-2!" style={card.card_color ? `color: ${card.card_color}` : ""}>{card.hero_card_title}</h3>
+                                <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--accent-feedback-strong)! text-[10px]!" set:html={stringifyRichText(card.hero_card_description)}></div>
                             </div>
                         ))}
                     </div>
@@ -160,20 +160,20 @@ const HeadingTag = getHeadingTag(nivel_heading);
 
                 {descripcion_final && (
                     <div
-                        class="final-description font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) text-[16px] font-normal leading-[1.4]"
+                        class="final-description font-(family-name:--font-sharp-sans-medium)! text-(--accent-feedback-strong)! text-[16px]! font-normal! leading-[1.4]!"
                         set:html={stringifyRichText(descripcion_final)}
                     />
                 )}
             </div>
 
-            <div class="flex items-center">
+            <div class="flex! items-center!">
                 {imagen && (
 
                     <div class="relative">
                         {isVideo(getStrapiUrl(imagen)) ? (
                             <video
                                 src={getStrapiUrl(imagen)}
-                                class="w-full"
+                                class="w-full!"
                                 autoplay
                                 muted
                                 loop
@@ -185,7 +185,7 @@ const HeadingTag = getHeadingTag(nivel_heading);
                                 <Image
                                     src={getStrapiUrl(imagen)}
                                     alt={title || ""}
-                                    class="w-full"
+                                    class="w-full!"
                                     inferSize={true}
                                     loading="eager"
                                 />
@@ -193,10 +193,10 @@ const HeadingTag = getHeadingTag(nivel_heading);
                         )}
     
                         {badge_title && (
-                            <div class="absolute -bottom-1 -left-1 md:-bottom-8 md:-left-8 rotate-4 hero-badge min-w-35 text-center p-2 font-(family-name:--font-sharp-sans-bold) bg-(--surface-brand-primary)" style={badge_color_background ? `background-color: ${badge_color_background}` : ""}>
-                                <p class="text-xs" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_title}</p>
-                                <p class="text-lg font-(family-name:--font-titling-gothic-fb-condensed)" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_texto}</p>
-                                <p class="text-xs" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_subtitle}</p>
+                            <div class="absolute! -bottom-1! -left-1! md:-bottom-8! md:-left-8! rotate-4! hero-badge min-w-35! text-center! p-2! font-(family-name:--font-sharp-sans-bold)! bg-(--surface-brand-primary)!" style={badge_color_background ? `background-color: ${badge_color_background}` : ""}>
+                                <p class="text-xs!" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_title}</p>
+                                <p class="text-lg! font-(family-name:--font-titling-gothic-fb-condensed)!" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_texto}</p>
+                                <p class="text-xs!" style={badge_text_color ? `color: ${badge_text_color}` : "color: var(--surface-brand-primary)"}>{badge_subtitle}</p>
                             </div>
                         )}
 
@@ -204,7 +204,7 @@ const HeadingTag = getHeadingTag(nivel_heading);
                             <Image
                                 src={getStrapiUrl(image_badge)}
                                 alt={title || "TOCA Social badge"}
-                                class="aspect-square w-1/5 absolute -bottom-8 md:-bottom-19 right-0"
+                                class="aspect-square! w-1/5! absolute! -bottom-8! md:-bottom-19! right-0!"
                                 inferSize={true}
                                 loading="eager"
                             />

@@ -106,36 +106,36 @@ const {
 } = strapiData;
 ---
 
-<footer class="trigger-anim-footer w-full bg-black text-[var(--accent-feedback-strong)]">
-    <div class="container mx-auto px-4 md:px-8">
-        <div class="footer-menu grid grid-cols-1 lg:grid-cols-[220px_270px_1fr_1fr] justify-center gap-6 py-8">
+<footer class="trigger-anim-footer w-full! bg-black! text-[var(--accent-feedback-strong)]!">
+    <div class="container mx-auto! px-4! md:px-8!">
+        <div class="footer-menu grid! grid-cols-1! lg:grid-cols-[220px_270px_1fr_1fr]! justify-center! gap-6! py-8!">
             <div class="footer-logo">
                 {logoPrincipal && (
                     <Image src={getStrapiUrl(logoPrincipal)} alt="Logo TOCA Social principal" width={220} height={130} class="h-14! md:h-16! w-auto! object-contain!" />
                 )}
             </div>
 
-            <div class="menu-horarios-1 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-2 md:order-1">
-                <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6">
-                    <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary)">{titulo_columna_1}</h4>
+            <div class="menu-horarios-1 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-2! md:order-1!">
+                <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6!">
+                    <h4 class="font-(family-name:--font-sharp-sans-bold)! text-(--surface-brand-secondary)!">{titulo_columna_1}</h4>
                     <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! lg:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
                 </button>
 
-                <div class="schedule footer-accordion-content font-(family-name:--font-sharp-sans-medium) text-(--accent-feedback-strong) hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!">
+                <div class="schedule footer-accordion-content font-(family-name:--font-sharp-sans-medium)! text-(--accent-feedback-strong)! hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!">
                     <div set:html={stringifyRichText(texto_columna_1)}></div>
                 </div>
             </div>
 
-            <div class="menu-locacion order-1 md:order-2">
-                <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary) mb-6">{titulo_columna_2}</h4>
-                <div class="map-aboutus font-(family-name:--font-sharp-sans-medium)">
-                    <div class="mb-4" set:html={stringifyRichText(texto_columna_2).normalize("NFC")}></div>
+            <div class="menu-locacion order-1! md:order-2!">
+                <h4 class="font-(family-name:--font-sharp-sans-bold)! text-(--surface-brand-secondary)! mb-6!">{titulo_columna_2}</h4>
+                <div class="map-aboutus font-(family-name:--font-sharp-sans-medium)!">
+                    <div class="mb-4!" set:html={stringifyRichText(texto_columna_2).normalize("NFC")}></div>
                     {mapa && (
                         <a href={formatUrl(link_mapa)} target="_blank">
                             <Image
                                 src={getStrapiUrl(mapa)}
                                 alt={texto_columna_2 || ""}
-                                class="w-full mb-4"
+                                class="w-full! mb-4!"
                                 inferSize={true}
                                 loading="eager"
                             />
@@ -145,23 +145,23 @@ const {
                 </div>
             </div>
 
-            <div class="menu-aboutus lg:pl-12 footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-3">
-                <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6">
-                    <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary)">{titulo_columna_3}</h4>
+            <div class="menu-aboutus lg:pl-12! footer-accordion-group border-b! border-(--accent-feedback-strong)! md:border-0! pb-3! md:pb-0! order-3!">
+                <button class="footer-accordion-btn w-full! md:w-auto! flex! justify-between! items-center! text-left! md:cursor-default! focus:outline-none! md:mb-6!">
+                    <h4 class="font-(family-name:--font-sharp-sans-bold)! text-(--surface-brand-secondary)!">{titulo_columna_3}</h4>
                     <i class="fa-solid fa-chevron-down text-(--accent-highlight-primary)! lg:hidden! transition-transform! duration-300! text-sm! ml-2!"></i>
                 </button>
 
-                <div set:html={stringifyRichText(texto_columna_3)} class="map-aboutus footer-accordion-content font-(family-name:--font-sharp-sans-medium) hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!"></div>
+                <div set:html={stringifyRichText(texto_columna_3)} class="map-aboutus footer-accordion-content font-(family-name:--font-sharp-sans-medium)! hidden! lg:flex! flex-col! gap-1.5! mt-3! md:mt-4!"></div>
             </div>
         </div>
 
         {newsletterTitle && (
-            <div class="footer-newsletter mb-6">
-                <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary) mb-4">{newsletterTitle}</h4>
-                <p class="font-(family-name:--font-sharp-sans-medium) mb-2">{newsletterDescription}</p>
+            <div class="footer-newsletter mb-6!">
+                <h4 class="font-(family-name:--font-sharp-sans-bold)! text-(--surface-brand-secondary)! mb-4!">{newsletterTitle}</h4>
+                <p class="font-(family-name:--font-sharp-sans-medium)! mb-2!">{newsletterDescription}</p>
                 <form id="form-newsletter-home" action="/">
-                    <div class="flex flex-col md:flex-row">
-                        <input class="text-sm w-full bg-(--accent-feedback-strong)  border-none text-black py-2 px-4 focus:outline-none focus:ring-2 focus:ring-(--surface-brand-primary) font-(family-name:--font-sharp-sans-medium)" type="email" placeholder="" name="email" />
+                    <div class="flex! flex-col! md:flex-row!">
+                        <input class="text-sm! w-full! bg-(--accent-feedback-strong)!  border-none! text-black! py-2! px-4! focus:outline-none! focus:ring-2! focus:ring-(--surface-brand-primary)! font-(family-name:--font-sharp-sans-medium)!" type="email" placeholder="" name="email" />
                         <button
                         type="submit"
                         class:list={[
@@ -194,9 +194,9 @@ const {
             </div>
         )}
 
-        <div class="footer-contacto font-(family-name:--font-sharp-sans-medium) mb-4">
-            <h4 class="font-(family-name:--font-sharp-sans-bold) text-(--surface-brand-secondary) mb-2">{titulo_contacto}</h4>
-            <div class="mb-3" set:html={stringifyRichText(texto_contacto)}></div>
+        <div class="footer-contacto font-(family-name:--font-sharp-sans-medium)! mb-4!">
+            <h4 class="font-(family-name:--font-sharp-sans-bold)! text-(--surface-brand-secondary)! mb-2!">{titulo_contacto}</h4>
+            <div class="contacto-content mb-3" set:html={stringifyRichText(texto_contacto)}></div>
             <div class="flex gap-6">
                 {socials.map((social: any) => (
                     <a href={social.url} target="_blank" rel="noopener noreferrer" class="text-(--accent-feedback-strong)! hover:scale-110 transition-transform block">
@@ -226,40 +226,40 @@ const {
             </div>
         )}
 
-        <div class="footer-parques font-(family-name:--font-sharp-sans-medium) mb-4 flex justify-center md:justify-start flex-col md:flex-row items-center gap-10">
-            <h4 class="font-(family-name:--font-sharp-sans-bold) text-lg text-(--surface-brand-secondary)">{titulo_otros_parques}</h4>
+        <div class="footer-parques font-(family-name:--font-sharp-sans-medium)! mb-4! flex! justify-center! md:justify-start! flex-col! md:flex-row! items-center! gap-10!">
+            <h4 class="font-(family-name:--font-sharp-sans-bold)! text-lg! text-(--surface-brand-secondary)!">{titulo_otros_parques}</h4>
             <div class="flex! flex-wrap! justify-center! md:justify-start! items-center! gap-6!"> 
-                <span class="px-2 py-1 text-sm border-2 border-(--brand-interactive-base)">
-                    <a href="https://topgolf.com.mx" target="_blank">TOPGOLF</a>
+                <span class="px-2! py-1! text-sm! border-2! border-(--brand-interactive-base)!">
+                    <a class="text-(--accent-feedback-strong)!" href="https://topgolf.com.mx" target="_blank">TOPGOLF</a>
                 </span>
-                <span class="px-2 py-1 text-sm border-2 border-(--brand-interactive-base)">
-                    <a href="https://www.sealand.com.mx" target="_blank">SEALAND</a>
+                <span class="px-2! py-1! text-sm! border-2! border-(--brand-interactive-base)!">
+                    <a class="text-(--accent-feedback-strong)!" href="https://www.sealand.com.mx" target="_blank">SEALAND</a>
                 </span>
-                <span class="px-2 py-1 text-sm border-2 border-(--brand-interactive-base)">
-                    <a href="https://www.acuarioinbursa.com.mx" target="_blank">ACUARIO INBURSA</a>
+                <span class="px-2! py-1! text-sm! border-2! border-(--brand-interactive-base)!">
+                    <a class="text-(--accent-feedback-strong)!" href="https://www.acuarioinbursa.com.mx" target="_blank">ACUARIO INBURSA</a>
                 </span>
-                <span class="px-2 py-1 text-sm border-2 border-(--brand-interactive-base)">
-                    <a href="https://www.dolphinaris.com" target="_blank">DOLPHINARIS</a>
+                <span class="px-2! py-1! text-sm! border-2! border-(--brand-interactive-base)!">
+                    <a class="text-(--accent-feedback-strong)!" href="https://www.dolphinaris.com" target="_blank">DOLPHINARIS</a>
                 </span>
-                <span class="px-2 py-1 text-sm border-2 border-(--brand-interactive-base)">
-                    <a href="https://bluoceanclub.com" target="_blank">BLU OCEAN CLUB</a></span> 
+                <span class="px-2! py-1! text-sm! border-2! border-(--brand-interactive-base)!">
+                    <a class="text-(--accent-feedback-strong)!" href="https://bluoceanclub.com" target="_blank">BLU OCEAN CLUB</a></span> 
             </div>
         </div>
 
         
     </div>
 
-    <div class="footer-bottom bg-[var(--brand-interactive-base)] py-4 lg:py-2 border-4 border-black h-auto min-h-[115px] lg:min-h-[47px]">
-        <div class="container mx-auto px-4 md:px-8">
-            <div class="flex flex-col lg:flex-row justify-center md:justify-between items-center">
-                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-start gap-6 order-2 lg:order-1">
+    <div class="footer-bottom bg-[var(--brand-interactive-base)]! py-4! lg:py-2! border-4! border-black! h-auto! min-h-[115px]! lg:min-h-[47px]!">
+        <div class="container mx-auto! px-4! md:px-8!">
+            <div class="flex! flex-col! lg:flex-row! justify-center! md:justify-between! items-center!">
+                <div class="font-(family-name:--font-sharp-sans-medium)! font-medium! flex! flex-wrap! justify-start! gap-6! order-2! lg:order-1!">
                     {linksLeft.map((link: any) => (
-                        <a class="text-md md:text-sm text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
+                        <a class="text-md! md:text-sm! text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
                     ))}
                 </div>
-                <div class="font-(family-name:--font-sharp-sans-medium) font-medium flex flex-wrap justify-center md:justify-end gap-3 md:gap-6 underline decoration-1 underline-offset-3 order-1 lg:order-2 mb-6 lg:mb-0">
+                <div class="font-(family-name:--font-sharp-sans-medium)! font-medium! flex! flex-wrap! justify-center! md:justify-end! gap-3! md:gap-6! underline! decoration-1! underline-offset-3! order-1! lg:order-2! mb-6! lg:mb-0!">
                     {linksRight.map((link: any) => (
-                        <a class="text-md md:text-sm text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
+                        <a class="text-md! md:text-sm! text-(--surface-brand-primary)!" href={getLocalizedUrl(link.URL, locale)}>{link.Texto}</a>
                     ))}
                 </div>
             </div>
@@ -267,7 +267,7 @@ const {
     </div>
     
 
-    <div id="wa-contact" class="rounded-full fixed right-[5%] bottom-[8%] w-12 h-12 bg-green-500 flex justify-center items-center text-white! text-3xl! z-50">
+    <div id="wa-contact" class="rounded-full! fixed! right-[5%]! bottom-[8%]! w-12! h-12! bg-green-500! flex! justify-center! items-center! text-white! text-3xl! z-50">
         <a target="_blank" class="text-white!" href="https://api.whatsapp.com/send?phone=5218118209536">
             <i class="fa-brands fa-whatsapp"></i>
         </a>
@@ -384,5 +384,12 @@ const {
     .menu-locacion :global(p > a){
         font-family: var(--font-sharp-sans-bold);
         color: var(--surface-brand-secondary);
+    }
+
+    .menu-aboutus .map-aboutus :global(p > a) {
+        color: var(--accent-feedback-strong) !important;
+    }
+    .footer-contacto .contacto-content :global(p > a) {
+        color: var(--accent-feedback-strong) !important;
     }
 </style>
