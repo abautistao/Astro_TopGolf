@@ -532,8 +532,7 @@ const getOptions = (optionsStr?: string) => {
 
         if (response.ok && data.status === "success") {
           if (feedback) {
-            feedback.textContent =
-              "¡Gracias por contactarse! Hemos recibido tus datos.";
+            feedback.textContent = data.message || "¡Gracias por contactarse! Hemos recibido tus datos.";
             feedback.classList.remove("hidden");
             feedback.classList.add("text-green-400");
           }
@@ -542,10 +541,7 @@ const getOptions = (optionsStr?: string) => {
 
           // Genera un nuevo ID por si vuelve a llenar el formulario sin recargar
           sessionId = crypto.randomUUID();
-
-          setTimeout(() => {
-            if (feedback) feedback.classList.add("hidden");
-          }, 3000);
+          
         } else {
           throw new Error(data.error || data.message || "Error al enviar el formulario");
         }
