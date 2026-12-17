@@ -54,16 +54,16 @@ const isLinkActiveOrChild = (link: any) => {
 };
 ---
 <header class="w-full z-50 bg-(--surface-brand-primary) font-(family-name:--font-titling-gothic-fb-extended-bold) fixed top-0">
-    <div class="header-top py-4 hidden md:flex bg-black">
-        <div class="container mx-auto px-4 md:px-8">
-            <div class="flex justify-between w-full font-bold ">
+    <div class="header-top py-4! hidden! md:flex! bg-black!">
+        <div class="container mx-auto! px-4! md:px-8!">
+            <div class="flex! justify-between! w-full! font-bold!">
                 <!-- Horario / Text -->
-                 <div class="header-time flex gap-6">
-                     <div class="flex-grow flex items-center justify-center">
-                         <div set:html={stringifyRichText(textoTel)} class="text-white text-xs md:text-[9px] font-bold tracking-wide uppercase"></div>
+                 <div class="header-time flex! gap-6!">
+                     <div class="flex-grow! flex items-center! justify-center!">
+                         <div set:html={stringifyRichText(textoTel)} class="header-menu-content text-white! text-xs! md:text-[9px]! font-bold! tracking-wide! uppercase!"></div>
                      </div>
-                     <div class="flex-grow flex items-center justify-center">
-                         <div set:html={stringifyRichText(textoHorario)} class="text-white text-xs md:text-[9px] font-bold tracking-wide uppercase"></div>
+                     <div class="flex-grow! flex! items-center! justify-center!">
+                         <div set:html={stringifyRichText(textoHorario)} class="header-menu-content text-white! text-xs! md:text-[9px]! font-bold! tracking-wide! uppercase!"></div>
                      </div>
                  </div>
 
@@ -265,5 +265,9 @@ const isLinkActiveOrChild = (link: any) => {
 <style>
     .header-time :global(p > strong) {
         color: var(--brand-interactive-base) !important;
+    }
+
+    .header-top .header-menu-content :global(p > a) {
+        color: var(--accent-feedback-strong) !important;
     }
 </style>
