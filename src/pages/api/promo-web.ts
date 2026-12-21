@@ -55,7 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             });
 
             return new Response(
-            JSON.stringify({ status: "success", message: "El código promocional es: ANGRYB15" }),
+            JSON.stringify({ status: "success", message: "Gracias, haz tu reservación con tu código: ANGRYB15. Tiene vigencia de 30 mins." }),
             { status: 200, headers: { "Content-Type": "application/json" } }
         );
         } catch (e) {
