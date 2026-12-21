@@ -46,13 +46,13 @@ const imageModal = getStrapiUrl(image);
 <dialog
   id={id_modal}
   data-delay={delay}
-  class="fixed inset-0 z-50 hidden h-fit w-[90%] max-w-2xl flex-col  overflow-hidden border-none bg-transparent p-0  outline-none open:flex md:flex-row backdrop:bg-black/70 backdrop:backdrop-blur-md animate-in fade-in zoom-in duration-500 md:justify-center"
+  class="fixed inset-0 z-50 hidden h-fit  flex-col  overflow-hidden border-none bg-transparent p-0  outline-none open:flex md:flex-row backdrop:bg-black/70 backdrop:backdrop-blur-md animate-in fade-in zoom-in duration-500 md:justify-center"
   class:list={[
     { 'shadow-2xl': imageModal }
   ]}
 >
   {imageModal && (
-    <div class="relative h-auto w-full md:h-auto md:w-5/12">
+    <div class="relative h-auto w-full md:h-auto md:w-6/12">
       <button
         id={`close-${id_modal}-mobile`}
         class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-gray-700 transition-all hover:bg-white hover:scale-110 active:scale-90 md:hidden"
@@ -73,7 +73,7 @@ const imageModal = getStrapiUrl(image);
     </div>
   )}
 
-  <div class="relative flex w-full flex-col justify-center bg-[#fa8cff] p-6 md:p-10 md:w-7/12">
+  <div class="relative flex w-full flex-col justify-center bg-[#fa8cff] p-6 md:p-10 md:w-6/12">
     
     <button
       id={`close-${id_modal}`}
