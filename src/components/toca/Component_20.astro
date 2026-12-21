@@ -435,13 +435,13 @@ const getOptions = (optionsStr?: string) => {
                     )
                 }
     
-                <!-- Messages -->
-                <div
-                    id="form-feedback"
-                    class="col-span-1 md:col-span-2 text-center text-lg font-bold p-4 rounded-sm hidden font-(family-name:--font-sharp-sans-bold)"
-                >
-                </div>
-            </form>
+</form>
+            <!-- Messages -->
+            <div
+                id="form-feedback"
+                class="col-span-1 md:col-span-2 text-center text-lg font-bold p-4 rounded-sm hidden font-(family-name:--font-sharp-sans-bold)"
+            >
+            </div>
         </div>
     </div>
 </section>
@@ -450,6 +450,7 @@ const getOptions = (optionsStr?: string) => {
     
         const form = document.getElementById("toca-enquire-form");
         const feedback = document.getElementById("form-feedback");
+        const angryModalForm = document.querySelector("#angry #toca-enquire-form");
 
         
         if (form) {
@@ -532,6 +533,9 @@ const getOptions = (optionsStr?: string) => {
 
         if (response.ok && data.status === "success") {
           if (feedback) {
+            if(angryModalForm) {
+                form.classList.add('hidden')
+            }
             feedback.textContent = data.message || "¡Gracias por contactarse! Hemos recibido tus datos.";
             feedback.classList.remove("hidden");
             feedback.classList.add("text-green-400");
