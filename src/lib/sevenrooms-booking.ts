@@ -132,6 +132,20 @@ export interface TimeSlot {
     groupName: string;
     policy: string;
     publicDescription: string;
+    /** `access_rule_id` del slot: identifica la regla de acceso que lo genera. */
+    accessRuleId: string;
+    /** `access_rule.name` (nombre interno de la regla, p. ej. "30 minutos martes a jueves turno 2"). */
+    accessRuleName: string;
+    /** `public_description_title` (titular público, p. ej. "¡Que empiece el juego!"). */
+    publicTitle: string;
+    /** `public_long_form_description` ya sin HTML (texto legible). */
+    longDescription: string;
+    /**
+     * Experiencia a la que pertenece el horario (`experience_id` del slot o
+     * `access_rule.experience_id`). Vacío cuando el horario es de una regla
+     * de acceso sin experiencia asociada (el caso de los tres servicios).
+     */
+    experienceId: string;
     upsells: Upsell[];
     /**
      * Ids de `upgrade_category` que la API asigna a este slot
@@ -680,6 +694,7 @@ const normalizeSlot = (
     const accessPersistentId = asString(raw?.access_persistent_id);
     const minutes = timeToMinutes(asString(raw?.time));
     const duration = asNumber(raw?.duration);
+    const accessRule = raw?.access_rule;
     return {
         accessPersistentId,
         // La API real repite el `access_persistent_id` en todos los horarios de
@@ -699,13 +714,21 @@ const normalizeSlot = (
         publicDescription:
             asString(raw?.public_time_slot_description) ||
             asString(raw?.public_description_title),
+        accessRuleId: asString(raw?.access_rule_id),
+        accessRuleName: asString(accessRule?.name),
+        publicTitle: asString(raw?.public_description_title),
+        longDescription: stripHtml(raw?.public_long_form_description),
+        // La experiencia dueña del horario puede venir en el propio slot o en
+        // la regla de acceso que lo genera.
+        experienceId:
+            asString(raw?.experience_id) || asString(accessRule?.experience_id),
         upsells,
         upsellCategories,
     };
 };
 
 /** `data.availability[].times[]` → slots planos + grupos (turnos/tarifas). */
-const normalizeAvailability = (
+export const normalizeAvailability = (
     json: any,
     venueId: string,
     date: string,
@@ -813,6 +836,131 @@ export function groupSlotsByTariff(
     }
 
     return groups;
+}
+
+/**
+ * Servicio reservable de una fecha: una tarjeta del paso de experiencias.
+ *
+ * Los tres servicios de la sede (30 min, 60 min e ilimitado) NO son
+ * experiencias de `/experiences`: son **access rules** que viajan dentro de
+ * `availability[].times[]`. Por eso la tarjeta se arma con lo que publica la
+ * regla: nombre público, precio, modalidad (`charge_type`) y descripción.
+ */
+export interface BookingService {
+    /**
+     * Clave estable del servicio. Se arma con lo que el huésped ve (nombre
+     * público + duración + precio + modalidad) y NO con el `access_rule_id`:
+     * la regla cambia según el día de la semana y la elección debe sobrevivir
+     * mientras el servicio siga existiendo.
+     */
+    id: string;
+    /** Nombre público que devuelve SevenRooms (`public_time_slot_description`). */
+    name: string;
+    /** Descripción pública (`public_long_form_description`, sin HTML). */
+    description: string;
+    /** Precio del servicio (por cancha o por persona, según `chargeType`). */
+    price: number;
+    chargeType: ChargeType;
+    duration: number;
+    /** Horarios reservables de ESTE servicio; nunca los de otro. */
+    slots: TimeSlot[];
+    /** De dónde sale la tarjeta: regla de acceso de availability o `/experiences`. */
+    origin: "access_rule" | "experience";
+    /** Id de la experiencia dueña (sólo cuando `origin === "experience"`). */
+    experienceId: string;
+}
+
+/** Nombre con el que se muestra un horario: el público de SevenRooms. */
+const serviceNameOf = (slot: TimeSlot): string =>
+    slot.publicDescription || slot.accessRuleName || `${slot.duration} min`;
+
+/**
+ * Clave del servicio al que pertenece un horario.
+ *
+ * Un horario con `experience_id` pertenece a esa experiencia (y sólo a ella);
+ * el resto se agrupa por lo que el huésped ve, para que la misma tarjeta siga
+ * siendo la misma aunque la regla de acceso cambie de día.
+ */
+export const serviceKeyOf = (slot: TimeSlot): string =>
+    slot.experienceId
+        ? `exp:${slot.experienceId}`
+        : `rule:${serviceNameOf(slot)}|${slot.duration}|${slot.cost}|${slot.chargeType}`;
+
+/**
+ * Arma las tarjetas de servicio de una fecha a partir de los horarios
+ * reservables (`type: "book"`).
+ *
+ * - Una tarjeta por **access rule** (los servicios de 30 min, 60 min e
+ *   ilimitado), con sus propios horarios.
+ * - Una tarjeta por **experiencia** de `/experiences`, sólo si algún horario
+ *   de esa fecha la referencia (`experience_id`): nunca recibe los horarios de
+ *   otro servicio. Si la experiencia no está en la lista (p. ej.
+ *   `mostrar_experiencias=false`), sus horarios no se mezclan con los de otra
+ *   tarjeta.
+ * - No se filtra por canal (`audience_tiers.channels`): las reglas que el
+ *   widget oficial no publica también son servicios reservables aquí.
+ */
+export function buildServices(
+    result: AvailabilityResult | null,
+    experiences: Experience[] = [],
+): BookingService[] {
+    if (!result) return [];
+
+    const byExperienceId = new Map<string, Experience>();
+    (Array.isArray(experiences) ? experiences : []).forEach((exp: Experience) => {
+        if (exp?.id) byExperienceId.set(exp.id, exp);
+    });
+
+    const buckets = new Map<string, TimeSlot[]>();
+    result.slots.forEach((slot: TimeSlot) => {
+        const key = serviceKeyOf(slot);
+        const bucket = buckets.get(key);
+        if (bucket) bucket.push(slot);
+        else buckets.set(key, [slot]);
+    });
+
+    const services: BookingService[] = [];
+    buckets.forEach((bucket: TimeSlot[], key: string) => {
+        const slots = [...bucket].sort(
+            (a: TimeSlot, b: TimeSlot) =>
+                a.minutes - b.minutes || a.duration - b.duration || a.cost - b.cost,
+        );
+        const first = slots[0];
+        const price = Math.min(...slots.map((s: TimeSlot) => s.cost));
+
+        if (first.experienceId) {
+            const exp = byExperienceId.get(first.experienceId);
+            // Sin la experiencia en la lista, sus horarios no se publican en
+            // ninguna otra tarjeta.
+            if (!exp) return;
+            services.push({
+                id: key,
+                name: exp.name || serviceNameOf(first),
+                description: exp.description || first.longDescription,
+                price,
+                chargeType: first.chargeType,
+                duration: first.duration,
+                slots,
+                origin: "experience",
+                experienceId: first.experienceId,
+            });
+            return;
+        }
+
+        services.push({
+            id: key,
+            name: serviceNameOf(first),
+            description: first.longDescription,
+            price,
+            chargeType: first.chargeType,
+            duration: first.duration,
+            slots,
+            origin: "access_rule",
+            experienceId: "",
+        });
+    });
+
+    return services;
 }
 
 /**
@@ -1009,7 +1157,9 @@ export function buildDummyAvailability(
                     time,
                     minutes,
                     duration: group.duration,
-                    cost: group.cost + (seed % 3) * 25,
+                    // Un precio por tarifa: cada tarjeta de servicio muestra el
+                    // precio que de verdad tienen sus horarios.
+                    cost: group.cost,
                     // Las tarifas dummy son por persona (300/500 c/u).
                     chargeType: "person",
                     type: "book",
@@ -1018,7 +1168,14 @@ export function buildDummyAvailability(
                     groupId: group.id,
                     groupName: group.name,
                     policy: "",
-                    publicDescription: "",
+                    // El generador dummy no publica descripciones: el nombre de
+                    // la tarifa es lo que se muestra como servicio.
+                    publicDescription: group.name,
+                    accessRuleId: "",
+                    accessRuleName: group.name,
+                    publicTitle: "",
+                    longDescription: "",
+                    experienceId: "",
                     upsells: buildDummyUpsells(venueId, date),
                     upsellCategories: [],
                 });
