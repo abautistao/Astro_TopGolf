@@ -2273,6 +2273,7 @@ const cfg = {
         getVenueGroupAvailability,
         hasSevenRoomsCredentials,
         listVenues,
+        rematchServiceId,
         selectUpsellCategoryIds,
         slotBaseCost,
         withoutPlayerPass,
@@ -2453,6 +2454,11 @@ const cfg = {
         players: number;
         /** Servicio elegido (id de `BookingService`), no un id de `/experiences`. */
         service: string | null;
+        /**
+         * Identidad del servicio elegido entre fechas (sin el precio): permite
+         * re-matchear la elección cuando la tarjeta cambia de precio.
+         */
+        serviceIdentity: string | null;
         date: Date | null;
         centerDay: boolean;
         time: number | null;
@@ -2527,6 +2533,7 @@ const cfg = {
         dir: "f",
         players: 4,
         service: null,
+        serviceIdentity: null,
         date: null,
         centerDay: true,
         time: null,
@@ -2609,8 +2616,10 @@ const cfg = {
         // Mientras carga la disponibilidad la lista de tarjetas no es la de la
         // fecha/jugadores actuales: no se puede elegir nada de ella.
         if (!selectionUsable(ctx)) return;
-        if (!id || !ctx.services.some((s) => s.id === id)) return;
-        ctx.S.service = id;
+        const svc = id ? ctx.services.find((s) => s.id === id) : null;
+        if (!svc) return;
+        ctx.S.service = svc.id;
+        ctx.S.serviceIdentity = svc.identity;
         clearSlot(ctx);
         ctx.S.step = clampStep(ctx, ctx.S.step);
     };
@@ -2802,7 +2811,8 @@ const cfg = {
                 slot.chargeType === "reservation"
                     ? `${slot.publicDescription || serviceName(ctx)} (1 cancha · hasta ${ctx.cfg.maxPlayers} jug.)`
                     : `${slot.publicDescription || serviceName(ctx)} × ${ctx.S.players}`;
-            out.push([label, amount]);
+            // Sin precio publicado no se muestra $0: se muestra el aviso.
+            out.push([label, amount, hasPrice(amount) ? undefined : "noprice"]);
         }
         if (ctx.S.passes > 0) {
             out.push([
@@ -2819,6 +2829,26 @@ const cfg = {
 
     const total = (ctx: Sr7Ctx): number =>
         lines(ctx).reduce((acc, l) => acc + l[1], 0);
+
+    /** ¿Hay precio publicado? Sin precio no se muestra $0 en ningún sitio. */
+    const hasPrice = (value: number): boolean => Number.isFinite(value) && value > 0;
+
+    /** Copy de la línea base cuando la API no publica el precio. */
+    const PRICE_PENDING = "El precio se calcula al elegir el horario";
+
+    /** ¿El horario elegido no publica precio? */
+    const slotPricePending = (ctx: Sr7Ctx): boolean => {
+        const slot = currentSlot(ctx);
+        return !!slot && !hasPrice(slotBaseCost(slot, ctx.S.players));
+    };
+
+    /** Importe de una línea del resumen, o el aviso cuando no hay precio. */
+    const lineAmount = (line: [string, number, string?]): string =>
+        line[2] === "noprice" ? PRICE_PENDING : money(line[1]);
+
+    /** Total a mostrar: el importe o, sin precio del horario, el aviso. */
+    const totalLabel = (ctx: Sr7Ctx): string =>
+        slotPricePending(ctx) ? PRICE_PENDING : money(total(ctx));
 
     /* ================================================================
        Datos (API real o generador dummy)
@@ -2870,13 +2900,23 @@ const cfg = {
         ctx.availability = result;
         ctx.loadingSlots = false;
         refreshServices(ctx);
-        // La disponibilidad manda sobre la selección: el servicio elegido se
-        // conserva si sigue existiendo con esta fecha y estos jugadores; si no
-        // (p. ej. el ilimitado con menos de 4 jugadores), se limpia y no se
-        // puede avanzar.
-        if (ctx.S.service && !currentService(ctx)) {
+        // La disponibilidad manda sobre la selección. La elección sobrevive al
+        // cambio de fecha: si la tarjeta ya no existe (p. ej. cambió el precio)
+        // se re-matchea por identidad, y sólo cuando es inequívoca; si hay dos
+        // servicios con la misma identidad, se limpia y no se puede avanzar.
+        const chosen = rematchServiceId(
+            ctx.services,
+            ctx.S.service,
+            ctx.S.serviceIdentity,
+        );
+        if (!chosen) {
             ctx.S.service = null;
+            ctx.S.serviceIdentity = null;
             clearSlot(ctx);
+        } else {
+            ctx.S.service = chosen;
+            ctx.S.serviceIdentity =
+                ctx.services.find((s) => s.id === chosen)?.identity ?? null;
         }
         const stillValid =
             ctx.S.slotId !== null &&
@@ -3039,6 +3079,7 @@ const cfg = {
                 const selected = ctx.S.service === svc.id;
                 const per =
                     svc.chargeType === "reservation" ? "por cancha" : "por persona";
+                const priced = hasPrice(svc.price);
                 // El total estimado respeta la modalidad: por cancha no se
                 // multiplica por el número de jugadores.
                 const estimate =
@@ -3050,10 +3091,10 @@ const cfg = {
           <span class="sr7-body">
             <span class="sr7-title">${esc(svc.name)}</span>
             ${svc.description ? `<span class="sr7-desc" style="display:block;white-space:pre-line">${esc(svc.description)}</span>` : ""}
-            <span class="sr7-est">≈ ${money(estimate)} en total para ${ctx.S.players}</span>
+            <span class="sr7-est">${priced ? `≈ ${money(estimate)} en total para ${ctx.S.players}` : PRICE_PENDING}</span>
           </span>
           <span class="sr7-price">
-            <span class="sr7-amt" style="display:block">${money(svc.price)}</span>
+            ${priced ? `<span class="sr7-amt" style="display:block">${money(svc.price)}</span>` : ""}
             <span class="sr7-per" style="display:block">${per}</span>
           </span>
         </button>`;
@@ -3109,7 +3150,11 @@ const cfg = {
       </main>
       <div class="sr7-bar">
         <div class="sr7-sum"><small>${esc(svc?.name ?? "Elige un servicio")}</small><b>${
-            svc ? `${money(svc.price)} ${per}` : '<span class="sr7-muted" style="font-weight:600">Elige un servicio</span>'
+            svc
+                ? hasPrice(svc.price)
+                    ? `${money(svc.price)} ${per}`
+                    : PRICE_PENDING
+                : '<span class="sr7-muted" style="font-weight:600">Elige un servicio</span>'
         }</b></div>
         <button class="sr7-btn" data-act="next" ${svc ? "" : "disabled"}>Elegir horario</button>
       </div>`;
@@ -3171,7 +3216,11 @@ const cfg = {
         return `${wrap ? '<div class="sr7-slot-card">' : ""}
         <div class="sr7-tarifa">
           <div><h3>${esc(svc.name)}</h3><p>Inicio de ${hours}</p></div>
-          <div class="sr7-price"><span class="sr7-amt" style="display:block;font-size:24px">${money(svc.price)}</span><span class="sr7-per">${per}</span></div>
+          <div class="sr7-price">${
+              hasPrice(svc.price)
+                  ? `<span class="sr7-amt" style="display:block;font-size:24px">${money(svc.price)}</span>`
+                  : `<span class="sr7-per" style="display:block">${PRICE_PENDING}</span>`
+          }<span class="sr7-per">${per}</span></div>
         </div>
         <div class="sr7-grid4">${slots
             .map((s: TimeSlot) => {
@@ -3192,7 +3241,9 @@ const cfg = {
         const svc = currentService(ctx);
         const priceNow =
             sel && slot
-                ? `${money(slotBaseCost(slot, ctx.S.players))} · ${esc(serviceName(ctx))}`
+                ? slotPricePending(ctx)
+                    ? PRICE_PENDING
+                    : `${money(slotBaseCost(slot, ctx.S.players))} · ${esc(serviceName(ctx))}`
                 : "Elige un horario";
         return `
       <main class="sr7-screen">
@@ -3251,7 +3302,7 @@ const cfg = {
             ls.length <= 3
                 ? ls
                       .filter((l) => l[2] !== "disc")
-                      .map((l) => `${esc(l[0].replace(/ ×.*| ·.*| \(.*/, ""))} ${money(l[1])}`)
+                      .map((l) => `${esc(l[0].replace(/ ×.*| ·.*| \(.*/, ""))} ${lineAmount(l)}`)
                       .join(" + ")
                 : `${ls.length} conceptos`;
         const slot = currentSlot(ctx);
@@ -3269,24 +3320,27 @@ const cfg = {
         }
       </main>
       <div class="sr7-bar">
-        <div class="sr7-sum" style="min-width:0"><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${breakdown}</small><b>Total ${money(total(ctx))}</b></div>
+        <div class="sr7-sum" style="min-width:0"><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${breakdown}</small><b>Total ${totalLabel(ctx)}</b></div>
         <button class="sr7-btn" data-act="next" ${canPay(ctx) ? "" : "disabled"}>Continuar</button>
       </div>`;
     };
 
     const linesHTML = (ctx: Sr7Ctx): string =>
         lines(ctx)
-            .map((l) => `<div class="sr7-line ${l[2] || ""}"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`)
+            .map((l) => `<div class="sr7-line ${l[2] || ""}"><span>${esc(l[0])}</span><span>${lineAmount(l)}</span></div>`)
             .join("");
 
     const timerHTML = (_ctx: Sr7Ctx): string =>
         `<span class="sr7-timer" data-sr7-timer>${ic(I.timer, 18, 2.4)}<span><span class="sr7-tl">Tu reserva está apartada</span><span class="sr7-ts">Apartada</span> <b data-sr7-tleft style="font-variant-numeric:tabular-nums">10:00</b></span></span>`;
 
     /** Texto del CTA de pago: cambia según el método elegido. */
-    const payBtnLabel = (ctx: Sr7Ctx): string =>
-        ctx.S.form.method === "card"
-            ? `Pagar y reservar · ${money(total(ctx))}`
-            : `Confirmar y enviar enlace · ${money(total(ctx))}`;
+    const payBtnLabel = (ctx: Sr7Ctx): string => {
+        // Sin precio publicado no se promete un importe (el servidor lo calcula).
+        const amount = slotPricePending(ctx) ? "" : ` · ${money(total(ctx))}`;
+        return ctx.S.form.method === "card"
+            ? `Pagar y reservar${amount}`
+            : `Confirmar y enviar enlace${amount}`;
+    };
 
     /** Pie del botón de pago (móvil) y del resumen (escritorio). */
     const payNote = (ctx: Sr7Ctx): string =>
@@ -3386,7 +3440,7 @@ const cfg = {
         <div class="sr7-summary">
           <div class="sr7-head"><span class="sr7-display">${esc(serviceName(ctx))}</span><span>${dateLabel(ctx.S.date)} · ${slot ? hm(slot.minutes) : ""}</span></div>
           ${linesHTML(ctx)}
-          <div class="sr7-total"><span>Total</span><span>${money(total(ctx))}</span></div>
+          <div class="sr7-total"><span>Total</span><span>${totalLabel(ctx)}</span></div>
         </div>
         ${formHTML(ctx)}
       </main>
@@ -3427,7 +3481,7 @@ const cfg = {
             <div><small>Fecha</small><b>${dateLabel(ctx.S.date)}</b></div>
             <div><small>Hora</small><b>${slot ? hm(slot.minutes) : ""}</b></div>
             <div><small>Jugadores</small><b>${n} · ${esc(passTxt)}</b></div>
-            <div><small>Total</small><b class="sr7-mint">${money(total(ctx))}</b></div>
+            <div><small>Total</small><b class="sr7-mint">${totalLabel(ctx)}</b></div>
             ${extras ? `<div style="grid-column:1/-1"><small>Comida y bebida</small><b>${extras} producto${extras > 1 ? "s" : ""} · listo al llegar</b></div>` : ""}
           </div>
         </div>
@@ -3502,7 +3556,7 @@ const cfg = {
         return `
       ${
           promo
-              ? `<div class="sr7-promo-bar">${esc(promoBadge)}: ${esc(promo.name)} ${money(promo.price)} pp · <a href="#" data-act="promo-tri">Reserva aquí</a></div>`
+              ? `<div class="sr7-promo-bar">${esc(promoBadge)}: ${esc(promo.name)} ${hasPrice(promo.price) ? `${money(promo.price)} pp` : PRICE_PENDING} · <a href="#" data-act="promo-tri">Reserva aquí</a></div>`
               : ""
       }
       <header class="sr7-d-nav"><div class="sr7-d-nav-in">
@@ -3584,7 +3638,7 @@ const cfg = {
             <div class="sr7-d-lines">${
                 sel ? linesHTML(ctx) : '<p class="sr7-dim" style="font-size:14px;padding:6px 0">Elige un horario para ver tu total.</p>'
             }</div>
-            <div class="sr7-total"><span>Total</span><span class="sr7-display">${sel ? money(total(ctx)) : "—"}</span></div>
+            <div class="sr7-total"><span>Total</span><span class="sr7-display">${sel ? totalLabel(ctx) : "—"}</span></div>
             ${
                 mode === "pay"
                     ? payBtn(ctx)
@@ -3714,7 +3768,7 @@ const cfg = {
             (ctx.app.querySelector('[data-act="expired-ok"]') as HTMLElement | null)?.focus();
         }
         if (ctx.S.step <= STEP_PAY && ctx.S.slotId !== null) {
-            announce(ctx, `Total ${money(total(ctx))}`);
+            announce(ctx, slotPricePending(ctx) ? PRICE_PENDING : `Total ${money(total(ctx))}`);
         }
         saveState(ctx);
         const strip = ctx.app.querySelector("[data-sr7-days]") as HTMLElement | null;
@@ -3938,8 +3992,11 @@ const cfg = {
     const maxStep = (ctx: Sr7Ctx): number => {
         let s = STEP_PAY;
         if (!ctx.S.date) s = STEP_DATE;
-        // Sin disponibilidad cargada (p. ej. al restaurar la sesión) todavía no
-        // se puede juzgar el servicio: no se degrada el paso por eso.
+        // Sin servicio elegido no hay horarios: se regresa a Experiencia (tampoco
+        // mientras carga la disponibilidad).
+        else if (!ctx.S.service) s = STEP_EXP;
+        // Un servicio restaurado se conserva mientras carga la disponibilidad;
+        // si ya llegó y el servicio no existe, también se regresa a Experiencia.
         else if (ctx.availability && !currentService(ctx)) s = STEP_EXP;
         else if (ctx.S.slotId === null) s = STEP_SLOTS;
         else if (!ctx.S.holdEnd) s = STEP_EXTRAS;
@@ -4684,12 +4741,14 @@ const cfg = {
                     break;
                 }
                 case "expired-ok": {
+                    // La hoja se cierra siempre y el horario apartado se suelta.
                     ctx.S.expired = false;
                     ctx.S.holdEnd = null;
-                    ctx.S.time = null;
-                    ctx.S.slotId = null;
-                    ctx.S.tarifa = null;
-                    go(ctx, isDesktop() ? STEP_PAX : STEP_SLOTS, "b", true);
+                    clearSlot(ctx);
+                    // Sin horario elegido, el paso alcanzable puede ser otro (sin
+                    // servicio, o con una fecha guardada que ya pasó): se pasa por
+                    // clampStep para no dejar al huésped en Horarios sin servicio.
+                    go(ctx, clampStep(ctx, isDesktop() ? STEP_PAX : STEP_SLOTS), "b", true);
                     break;
                 }
                 case "ics":

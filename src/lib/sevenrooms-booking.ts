@@ -848,12 +848,19 @@ export function groupSlotsByTariff(
  */
 export interface BookingService {
     /**
-     * Clave estable del servicio. Se arma con lo que el huésped ve (nombre
-     * público + duración + precio + modalidad) y NO con el `access_rule_id`:
-     * la regla cambia según el día de la semana y la elección debe sobrevivir
-     * mientras el servicio siga existiendo.
+     * Clave de la tarjeta dentro de una fecha. Incluye el precio: dos servicios
+     * con el mismo nombre y distinto precio el mismo día son tarjetas distintas
+     * (y una tarjeta nunca muestra un precio que sus horarios no tienen).
      */
     id: string;
+    /**
+     * Identidad del servicio entre fechas: lo que el huésped ve, SIN el precio.
+     * El precio cambia según el día, así que no puede formar parte de la
+     * identidad: con él, la elección se perdería al cambiar de fecha. Si en la
+     * fecha nueva hay más de un servicio con esta identidad, la elección es
+     * ambigua y se limpia (`rematchServiceId`).
+     */
+    identity: string;
     /** Nombre público que devuelve SevenRooms (`public_time_slot_description`). */
     name: string;
     /** Descripción pública (`public_long_form_description`, sin HTML). */
@@ -875,16 +882,58 @@ const serviceNameOf = (slot: TimeSlot): string =>
     slot.publicDescription || slot.accessRuleName || `${slot.duration} min`;
 
 /**
- * Clave del servicio al que pertenece un horario.
+ * Clave de la tarjeta a la que pertenece un horario.
  *
  * Un horario con `experience_id` pertenece a esa experiencia (y sólo a ella);
- * el resto se agrupa por lo que el huésped ve, para que la misma tarjeta siga
- * siendo la misma aunque la regla de acceso cambie de día.
+ * el resto se agrupa por lo que el huésped ve, incluido el precio, para que dos
+ * servicios homónimos con distinto precio no se mezclen en la misma tarjeta.
  */
 export const serviceKeyOf = (slot: TimeSlot): string =>
     slot.experienceId
         ? `exp:${slot.experienceId}`
         : `rule:${serviceNameOf(slot)}|${slot.duration}|${slot.cost}|${slot.chargeType}`;
+
+/**
+ * Identidad del servicio entre fechas (sin el precio).
+ *
+ * El nombre público suele llevar el precio incrustado ("30 min x $450"): se
+ * quita para que un cambio de precio no cambie la identidad. La ambigüedad se
+ * resuelve en `rematchServiceId`: si en la fecha nueva hay más de un servicio
+ * con esta identidad, la elección se limpia en vez de adivinar.
+ */
+export const serviceIdentityOf = (slot: TimeSlot): string => {
+    if (slot.experienceId) return `exp:${slot.experienceId}`;
+    // El separador "x"/"×" sólo se quita cuando está en un límite de palabra
+    // (inicio o espacio): si no, se comería la última letra de un nombre
+    // ("FutBox $450" → "FutBo").
+    const name = serviceNameOf(slot)
+        .replace(/(^|\s)[x×]?\s*\$\s*[\d.,]+/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    return `rule:${name || serviceNameOf(slot)}|${slot.duration}|${slot.chargeType}`;
+};
+
+/**
+ * Re-matchea la elección del huésped en la fecha nueva.
+ *
+ * - Si la tarjeta elegida sigue existiendo, se conserva.
+ * - Si ya no existe (p. ej. cambió el precio) se busca por identidad y sólo se
+ *   adopta cuando hay exactamente una candidata: con dos o más (servicios
+ *   homónimos con distinto precio) la elección es ambigua y se devuelve `null`
+ *   para que el huésped elija de nuevo.
+ */
+export const rematchServiceId = (
+    services: BookingService[],
+    previousId: string | null,
+    previousIdentity: string | null,
+): string | null => {
+    const list = Array.isArray(services) ? services : [];
+    if (!previousId) return null;
+    if (list.some((s) => s.id === previousId)) return previousId;
+    if (!previousIdentity) return null;
+    const candidates = list.filter((s) => s.identity === previousIdentity);
+    return candidates.length === 1 ? candidates[0].id : null;
+};
 
 /**
  * Arma las tarjetas de servicio de una fecha a partir de los horarios
@@ -927,6 +976,7 @@ export function buildServices(
         );
         const first = slots[0];
         const price = Math.min(...slots.map((s: TimeSlot) => s.cost));
+        const identity = serviceIdentityOf(first);
 
         if (first.experienceId) {
             const exp = byExperienceId.get(first.experienceId);
@@ -935,6 +985,7 @@ export function buildServices(
             if (!exp) return;
             services.push({
                 id: key,
+                identity,
                 name: exp.name || serviceNameOf(first),
                 description: exp.description || first.longDescription,
                 price,
@@ -949,6 +1000,7 @@ export function buildServices(
 
         services.push({
             id: key,
+            identity,
             name: serviceNameOf(first),
             description: first.longDescription,
             price,
