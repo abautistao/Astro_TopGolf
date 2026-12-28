@@ -17,19 +17,19 @@ export interface Props {
 // 3. Recibimos el array de botones de las props.
 const { botones } = Astro.props;
 ---
-<div class="flex flex-row justify-end gap-1 lg:flex-row lg:justify-start lg:gap-3" style="font-family: var(--font-shields-sans-semibold) !important;">
+<div class="flex flex-row justify-end gap-1 lg:flex-row lg:justify-start lg:gap-3" style="font-family: var(--font-shields-sans-bold) !important;">
     {botones.map(boton => (
-        <a class="font-bold" style="font-family: var(--font-shields-sans-semibold) !important;"
+        <a class="font-bold" style="font-family: var(--font-shields-sans-bold) !important;"
             href={formatUrl(boton.url)}
             class:list={[
-                'lg:flex-none text-center transform rounded-full !px-2 !py-1 text-[9px] uppercase transition-all hover:scale-105 lg:w-auto lg:!px-5 lg:!py-1.5 lg:text-[10px] whitespace-nowrap hover:decoration-0 hover:no-underline',
+                'lg:flex-none text-center transform rounded-full px-2! py-1! text-[12px] uppercase transition-all hover:scale-105 lg:w-auto lg:px-5! lg:py-1.5! lg:text-[16px] whitespace-nowrap hover:decoration-0 hover:no-underline',
                 {
-                    'border-2 border-[var(--neutral-text-inverted)] bg-[var(--neutral-text-inverted)] text-[var(--surface-brand-primary)] shadow-lg hover:!text-[var(--surface-brand-primary)]': boton.tipo === 'version_1',
-                    'border-2 border-[var(--accent-highlight-secondary)] text-[var(--accent-highlight-secondary)] hover:!text-[var(--accent-highlight-secondary)]': boton.tipo === 'version_2',
-                    'border-2 border-[var(--brand-interactive-base)] bg-[var(--brand-interactive-base)] text-[var(--neutral-text-inverted)]': boton.tipo === 'version_3',
-                    'border-2 border-[var(--surface-brand-primary)]  bg-[var(--surface-brand-primary)] text-[var(--accent-highlight-secondary)]': boton.tipo === 'version_4',
-                    'border-2 border-[var(--brand-interactive-base)] text-[var(--brand-interactive-base)]': boton.tipo === 'version_5',
-                    'border-2 border-[var(--neutral-text-inverted)] text-[var(--neutral-text-inverted)]': boton.tipo === 'version_6',
+                    'border-2 border-(--neutral-text-inverted) bg-(--neutral-text-inverted) text-(--surface-brand-primary) shadow-lg hover:text-(--surface-brand-primary)!': boton.tipo === 'version_1',
+                    'border-2 border-(--accent-highlight-secondary) text-(--accent-highlight-secondary) hover:text-(--accent-highlight-secondary)]!': boton.tipo === 'version_2',
+                    'border-2 border-(--brand-interactive-base) bg-(--brand-interactive-base) text-(--neutral-text-inverted)': boton.tipo === 'version_3',
+                    'border-2 border-(--surface-brand-primary)  bg-(--surface-brand-primary) text-(--accent-highlight-secondary)': boton.tipo === 'version_4',
+                    'border-2 border-(--brand-interactive-base) text-(--brand-interactive-base)': boton.tipo === 'version_5',
+                    'border-2 border-(--neutral-text-inverted)] text-(--neutral-text-inverted)': boton.tipo === 'version_6',
                 }
             ]}
             set:html={boton.texto}

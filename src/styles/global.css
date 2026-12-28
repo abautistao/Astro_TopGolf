@@ -82,6 +82,14 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'ShieldSans-Bold-Condensed';
+    src: url('/fonts/Shield-Sans/ShieldSans-BlackCondensed.otf') format('opentype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --font-shields-sans-regular: 'ShieldSans-Regular', sans-serif;
     --font-shields-sans-condensed: 'ShieldSans-Condensed', sans-serif;
@@ -92,6 +100,7 @@
     --font-tee-line-bold: 'Tee Line', sans-serif;
     --font-tee-line-regular: 'Tee Line', sans-serif;
     --font-shields-sans-black: 'ShieldSans-Black', sans-serif;
+    --font-shields-sans-black-condensed: 'ShieldSans-Black-Condensed', sans-serif;
 }
 
 body.dark-mode {

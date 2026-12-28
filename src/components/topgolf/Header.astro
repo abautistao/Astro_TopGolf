@@ -19,21 +19,8 @@ const logoUrl       = getStrapiUrl(headerData?.logo) || FALLBACK_LOGO;
 const logoUrlMobile = getStrapiUrl(headerData?.logo_mobile) || FALLBACK_LOGO;
 
 const links: any[] = headerData?.links || [];
-const ubicacion = headerData?.ubicacion || 'UBICACION';
-const horario = headerData?.horario;
-const direccion = stringifyRichText(headerData?.direccion || {});
 const promos: Promo[] = headerData?.Slider_promos || [];
-
-
-const buttonBanner: Boton[] = (headerData.Boton && !Array.isArray(headerData.Boton) ? [headerData.Boton] : headerData.Boton) || [
-    {
-        id: 1,
-        texto: "Reserva Ahora",
-        url: "#",
-        tipo: "version_1"
-    }
-];
-
+console.log(headerData)
 const buttons: Boton[] = (headerData.Botones2 && !Array.isArray(headerData.Botones2) ? [headerData.Botones2] : headerData.Botones2) || [
     {
         id: 1,
@@ -46,112 +33,87 @@ const buttons: Boton[] = (headerData.Botones2 && !Array.isArray(headerData.Boton
 // Filtra los links que tienen dropdowns para crear los overlays
 const linksWithDropdowns = links.filter(link => link.tiene_dropdown && link.dropdown_items && link.dropdown_items.length > 0);
 ---
-<section id="slider-promos" class="splide bg-[var(--accent-highlight-secondary)] min-h-[34px] text-sm md:text-base" aria-label="Splide Basic HTML Example">
-    <div class="splide__arrows splide__arrows--ltr">
-        <button
-            class="splide__arrow splide__arrow--prev"
-            type="button"
-            aria-label="Previous slide"
-            aria-controls="splide01-track"
-        >
-            
-            <i class="fa-solid fa-chevron-left fa-md font-bold"></i>
-        </button>
-        <button
-            class="splide__arrow splide__arrow--next"
-            type="button"
-            aria-label="Next slide"
-            aria-controls="splide01-track"
-        >
-            <i class="fa-solid fa-chevron-right fa-md font-bold"></i>
-        </button>
-    </div>
-  <div class="splide__track">
-		<div class="splide__list">
-            {promos.map(promo => (
-                <div class="splide__slide text-center prose" set:html={stringifyRichText(promo.descripcion)}></div>
-            ))}
-
+<section id="slider-promos" class="splide bg-(--accent-highlight-secondary) min-h-8.5 text-sm md:text-base" aria-label="Splide Basic HTML Example">
+    <div class="container mx-auto px-0 md:px-4">
+        <div class="splide__arrows splide__arrows--ltr">
+            <button
+                class="splide__arrow splide__arrow--prev"
+                type="button"
+                aria-label="Previous slide"
+                aria-controls="splide01-track"
+            >
+                
+                <i class="fa-solid fa-chevron-left fa-md font-bold"></i>
+            </button>
+            <button
+                class="splide__arrow splide__arrow--next"
+                type="button"
+                aria-label="Next slide"
+                aria-controls="splide01-track"
+            >
+                <i class="fa-solid fa-chevron-right fa-md font-bold"></i>
+            </button>
+        </div>
+      <div class="splide__track">
+            <div class="splide__list">
+                {promos.map(promo => (
+                    <div class="splide__slide text-center prose" set:html={stringifyRichText(promo.descripcion)}></div>
+                ))}
+    
             </div>
-  </div>
+      </div>
+    </div>
 </section>
 
-<header class="relative z-40 flex flex-col text-[var(--neutral-text-inverted)] shadow-md">
-    <div class="flex items-center justify-between w-full h-20 bg-[var(--surface-brand-secondary)] lg:h-20">
-
-        <div class="flex items-center justify-between w-full lg:hidden">
-            <div class="flex items-center">
-                <button role="button" aria-label="Mobile Menu" id="mobile-menu-toggle" class="w-12 h-12 flex items-center justify-center text-[var(--accent-feedback-strong)]">
-                    <i class="fa-solid fa-bars text-2xl"></i>
-                </button>
-                <a href="/" class="block">
-                    <Image src={logoUrlMobile} alt="Logo de Topgolf Monterrey" class="w-9 h-auto" inferSize={true}/>
+<header class="relative z-40 flex flex-col text-(--neutral-text-inverted) bg-(--surface-brand-secondary) shadow-md">
+    <div class="container mx-auto px-4 md:px-0">
+        <div class="flex items-center justify-between w-full h-20  lg:h-20">
+            <div class="flex items-center justify-between w-full lg:hidden">
+                <div class="flex items-center">
+                    <a href="/" class="block">
+                        <Image src={logoUrlMobile} alt="Logo de Topgolf Monterrey" class="w-9 h-auto" inferSize={true}/>
+                    </a>
+                </div>
+    
+                <div class="flex items-center space-x-2">
+                    <ButtonGroup botones={buttons} />
+                    <button role="button" aria-label="Mobile Menu" id="mobile-menu-toggle" class="w-12 h-12 flex items-center justify-center text-(--accent-feedback-strong)">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+    
+            <div class="hidden lg:flex items-center h-full w-55 shrink-0 px-10 relative">
+                <a href="/">
+                    <Image src={logoUrl} alt="Logo" class="h-auto" width={180} height={40} />
                 </a>
             </div>
-
-            <div class="flex items-center space-x-2">
-                <ButtonGroup botones={buttons} />
-            </div>
-        </div>
-
-        <div class="hidden lg:flex items-center h-full w-[220px] bg-gradient-to-r from-[var(--surface-brand-secondary)] to-[var(--brand-interactive-base)] shrink-0 px-10 relative">
-            <a href="/">
-                <Image src={logoUrl} alt="Logo" class="h-auto" width={180} height={40} />
-            </a>
-        </div>
-
-        <div class="hidden lg:flex items-center justify-between h-full w-full lg:!px-6">
-            <nav class="hidden lg:flex">
-                <ul class="flex items-center space-x-10 text-md font-semibold mb-0">
-                    {links.map(link => (
-                        <li>
-                            {link.tiene_dropdown && link.dropdown_items && link.dropdown_items.length > 0 ? (
-                                <button class="font-(family-name:--font-shields-sans-condensed) text-md flex items-center tracking-wide transition-colors hover:text-[var(--accent-feedback-strong)] dropdown-trigger focus:outline-0" data-dropdown-id={`desktop-${link.id}`}>
-                                    {link.texto}
-                                    <i class="fa-md fa-solid fa-chevron-down text-[var(--accent-highlight-secondary)] font-bold ml-2 transition-transform duration-300"></i>
-                                </button>
-                            ) : (
-                                <a href={formatUrl(link.url)} class="font-(family-name:--font-shields-sans-condensed) text-md tracking-wide transition-colors text-white hover:!text-[var(--accent-feedback-strong)] hover:no-underline">{link.texto}</a>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            </nav>
-
-            <div class="flex items-center space-x-2 lg:space-x-6">
-                <div class="hidden lg:flex items-center space-x-2 relative">
-                    <i class="fa-solid fa-location-dot fa-md text-[var(--accent-highlight-secondary)]"></i>
-                    <button id="location-toggle-desktop" class="text-left text-xs focus:outline-0">
-                        <p class="text-lg font-bold font-(family-name:--font-shields-sans-black) mb-0">{ubicacion}</p>
-                        {horario && (
-                            <div class="flex items-center opacity-80">
-                                <span class="uppercase text-xs">{horario}</span>
-                                <i id="location-arrow-desktop" class="fa-xl fa-solid fa-chevron-down text-[var(--accent-highlight-secondary)] font-bold ml-2 transition-transform duration-300"></i>
-                            </div>
-                        )}
-                    </button>
-                    <i id="location-arrow-desktop" class="fa-xl fa-solid fa-chevron-down text-[var(--accent-highlight-secondary)] font-bold ml-2 transition-transform duration-300"></i>
-                    <div id="location-details-desktop" class="font-(family-name:--font-shields-sans-regular) absolute hidden top-full right-0 mt-2 p-4 w-72 bg-[var(--brand-interactive-base)] rounded-md shadow-lg text-[var(--neutral-text-inverted)] z-50">
-                        <div class="my-2 text-sm" set:html={direccion}></div>
-                        <ButtonGroup botones={buttonBanner} />
-                    </div>
+    
+            <div class="hidden lg:flex items-center justify-between h-full w-full lg:px-6!">
+                <nav class="hidden lg:flex">
+                    <ul class="flex items-center gap-6 text-md font-semibold mb-0">
+                        {links.map(link => (
+                            <li>
+                                {link.tiene_dropdown && link.dropdown_items && link.dropdown_items.length > 0 ? (
+                                    <button class="font-(family-name:--font-shields-sans-condensed) text-md flex items-center tracking-wide transition-colors hover:text-[var(--accent-feedback-strong)] dropdown-trigger focus:outline-0" data-dropdown-id={`desktop-${link.id}`}>
+                                        {link.texto}
+                                        <i class="fa-md fa-solid fa-chevron-down text-(--accent-highlight-secondary) font-bold ml-2 transition-transform duration-300"></i>
+                                    </button>
+                                ) : (
+                                    <a href={formatUrl(link.url)} class="font-(family-name:--font-shields-sans-black-condensed) text-base tracking-wide transition-colors text-white hover:border-b-2 py-2 hover:border-b-(--accent-highlight-secondary)">{link.texto}</a>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+    
+                <div class="flex items-center space-x-2 lg:space-x-6">
+                    <ButtonGroup botones={buttons} />
                 </div>
-                <ButtonGroup botones={buttons} />
             </div>
         </div>
     </div>
 </header>
-<div class="lg:hidden absolute w-full z-50 shadow-xl !px-4">
-    <MobileLocationBar
-        ubicacion={ubicacion}
-        horario={horario}
-        direccion={direccion}
-        botones={buttonBanner}
-        idSuffix="bar"
-    />
-</div>
-<div class="relative z-30 font-sans text-[var(--neutral-text-inverted)] bg-[var(--surface-brand-primary)] lg:hidden hidden">
-</div>
 
 
 <div id="mobile-menu-overlay" class="fixed inset-0 z-50 hidden bg-[var(--surface-brand-secondary)] text-[var(--neutral-text-inverted)] flex flex-col">
@@ -170,22 +132,12 @@ const linksWithDropdowns = links.filter(link => link.tiene_dropdown && link.drop
         </div>
     </div>
 
-    <div class="px-4!">
-        <MobileLocationBar
-            ubicacion={ubicacion}
-            horario={horario}
-            direccion={direccion}
-            botones={buttonBanner}
-            idSuffix="menu"
-        />
-    </div>
-
-    <div class="!p-4 flex-1 overflow-y-auto flex flex-col">
+    <div class="p-4! flex-1 overflow-y-auto flex flex-col">
 
         <nav>
             <ul class="flex flex-col text-xl font-bold">
                 {links.map(link => (
-                    <li class="!py-4">
+                    <li class="py-4!">
                         {link.tiene_dropdown && link.dropdown_items && link.dropdown_items.length > 0 ? (
                             <>
                                 <button class="flex items-center justify-between w-full mobile-dropdown-trigger focus:outline-0" data-dropdown-id={`mobile-${link.id}`}>
@@ -210,7 +162,7 @@ const linksWithDropdowns = links.filter(link => link.tiene_dropdown && link.drop
                                 </div>
                             </>
                         ) : (
-                            <a href={formatUrl(link.url)} class="block w-full text-center font-semibold text-3xl font-(family-name:--font-shields-sans-condensed) text-white hover:!text-[var(--accent-feedback-strong)] hover:no-underline">{link.texto}</a>
+                            <a href={formatUrl(link.url)} class="block w-full text-center font-semibold text-xl font-(family-name:--font-shields-sans-black-condensed) text-white hover:no-underline">{link.texto}</a>
                         )}
                     </li>
                 ))}
