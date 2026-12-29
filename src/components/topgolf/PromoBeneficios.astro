@@ -1,0 +1,219 @@
+---
+// src/components/topgolf/PromoBeneficios.astro
+// Sección "Promo ALL IN": etiqueta amarilla inclinada, título en dos líneas,
+// descripción, botón y columna de beneficios con regla verde y resumen.
+//
+// Todos los campos son opcionales: lo que llega vacío no se renderiza.
+
+import { stringifyRichText, formatUrl } from '../../lib/strapi.js';
+import type { Boton } from './elements/Button.astro';
+
+export interface BeneficioPromo {
+    id?: number;
+    titulo?: string | null;
+    detalle?: string | null;
+}
+
+export interface Props {
+    etiqueta?: string | null;
+    titulo_linea_1?: string | null;
+    titulo_linea_2?: string | null;
+    tituloHtmlTag?: string | null;
+    descripcion?: unknown;
+    Boton?: Boton | Boton[] | null;
+    beneficios?: BeneficioPromo[] | null;
+    resumen?: unknown;
+    color_fondo_override?: string | null;
+}
+
+const {
+    etiqueta,
+    titulo_linea_1,
+    titulo_linea_2,
+    tituloHtmlTag,
+    descripcion,
+    Boton,
+    beneficios,
+    resumen,
+    color_fondo_override
+} = Astro.props;
+
+// Etiquetas permitidas para el título; cualquier otro valor cae en h2.
+const TAGS_PERMITIDOS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'p'];
+const tagSolicitado = typeof tituloHtmlTag === 'string' ? tituloHtmlTag : '';
+const TituloTag = TAGS_PERMITIDOS.includes(tagSolicitado) ? tagSolicitado : 'h2';
+
+const texto = (valor: unknown): string =>
+    typeof valor === 'string' ? valor.trim() : '';
+
+// El rich text puede llegar a medio llenar: si un bloque no trae children,
+// stringifyRichText lanza y el componente entero se cae.
+const htmlSeguro = (valor: unknown): string => {
+    try {
+        return stringifyRichText(valor as never) || '';
+    } catch (error) {
+        console.warn(
+            `[PromoBeneficios] rich text inválido, se omite: ${
+                error instanceof Error ? error.message : String(error)
+            }`
+        );
+        return '';
+    }
+};
+
+const etiquetaVisible = texto(etiqueta);
+const linea1 = texto(titulo_linea_1);
+const linea2 = texto(titulo_linea_2);
+const descripcionHtml = htmlSeguro(descripcion);
+const resumenHtml = htmlSeguro(resumen);
+
+const botones: Boton[] = (Array.isArray(Boton) ? Boton : Boton ? [Boton] : []).filter(
+    (boton) => boton && texto(boton.texto) !== ''
+);
+
+const filas: BeneficioPromo[] = (Array.isArray(beneficios) ? beneficios : []).filter(
+    (fila) => fila && (texto(fila.titulo) !== '' || texto(fila.detalle) !== '')
+);
+
+const fondo = typeof color_fondo_override === 'string' ? color_fondo_override.trim() : '';
+---
+
+<section
+    class="w-full overflow-hidden bg-(--surface-brand-secondary) py-12 lg:py-20"
+    style={fondo ? `background-color: ${fondo}` : undefined}
+>
+    <div class="mx-auto w-full max-w-7xl px-4 sm:px-8">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-16">
+            <div class="flex flex-col items-start">
+                {etiquetaVisible && (
+                    <span class="inline-block max-w-[90%] -rotate-1 bg-(--accent-highlight-primary) px-3 py-1.5 font-(family-name:--font-shields-sans-bold) text-xs font-bold uppercase tracking-wide text-(--surface-brand-primary) sm:max-w-full sm:text-sm">
+                        {etiquetaVisible}
+                    </span>
+                )}
+
+                {(linea1 || linea2) && (
+                    <TituloTag class="mt-4 font-(family-name:--font-shields-sans-semibold-condensed) text-[42px] leading-[0.95] font-semibold uppercase break-words text-(--neutral-text-inverted) sm:text-[60px] lg:text-[76px]">
+                        {linea1}
+                        {linea1 && linea2 && <br />}
+                        {linea2}
+                    </TituloTag>
+                )}
+
+                {descripcionHtml && (
+                    <div
+                        class="promo-beneficios-texto mt-5 max-w-[540px] font-(family-name:--font-shields-sans-regular) text-sm leading-relaxed text-(--neutral-text-inverted)/80 sm:text-base lg:text-[17px]"
+                        set:html={descripcionHtml}
+                    />
+                )}
+
+                {botones.length > 0 && (
+                    <div class="mt-6 flex flex-wrap items-center gap-4">
+                        {botones.map((boton) => (
+                            <div class="flex flex-wrap items-center gap-3">
+                                <a
+                                    id={boton.is_dynamic ? boton.id_boton : ''}
+                                    data-producto_id={boton.is_dynamic ? boton.data_producto_id : ''}
+                                    data-vendedor_id={boton.is_dynamic ? boton.data_vendedor_id : ''}
+                                    href={formatUrl(boton.url)}
+                                    class:list={[
+                                        'inline-flex min-h-[44px] items-center justify-center rounded-full bg-(--accent-feedback-strong) px-6 py-3 text-center font-(family-name:--font-shields-sans-bold) text-sm font-bold uppercase tracking-wide text-(--surface-brand-primary) transition-transform hover:scale-105 hover:no-underline sm:px-7 sm:text-base',
+                                        { dynamic_btn: boton.is_dynamic }
+                                    ]}
+                                    set:html={boton.texto}
+                                />
+                                {texto(boton.label) && (
+                                    <span
+                                        class="font-(family-name:--font-shields-sans-bold) text-sm text-(--neutral-text-inverted)/80"
+                                        style={boton.label_color ? `color: ${boton.label_color}` : undefined}
+                                    >
+                                        {boton.label}
+                                    </span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <div>
+                {filas.length > 0 && (
+                    <ul>
+                        {filas.map((fila, index) => (
+                            <li
+                                class:list={[
+                                    'border-t border-(--neutral-text-inverted)/20 py-4 lg:py-5',
+                                    index === 0
+                                        ? 'flex flex-col gap-1 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8'
+                                        : 'flex items-baseline justify-between gap-4 lg:gap-8'
+                                ]}
+                            >
+                                {texto(fila.titulo) && (
+                                    <span class="font-(family-name:--font-shields-sans-semibold-condensed) text-xl leading-tight font-semibold uppercase text-(--neutral-text-inverted) sm:text-2xl lg:text-[26px]">
+                                        {fila.titulo}
+                                    </span>
+                                )}
+                                {texto(fila.detalle) && (
+                                    <span
+                                        class:list={[
+                                            'font-(family-name:--font-shields-sans-regular) text-sm text-(--neutral-text-inverted)/80 sm:text-base',
+                                            index === 0 ? 'lg:text-right' : 'text-right'
+                                        ]}
+                                    >
+                                        {fila.detalle}
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {(filas.length > 0 || resumenHtml) && (
+                    <div class="h-[2px] w-full bg-(--accent-feedback-strong)" aria-hidden="true"></div>
+                )}
+
+                {resumenHtml && (
+                    <div
+                        class="promo-beneficios-resumen mt-4 font-(family-name:--font-shields-sans-regular) text-sm leading-relaxed text-(--neutral-text-inverted)/80 sm:text-base"
+                        set:html={resumenHtml}
+                    />
+                )}
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .promo-beneficios-texto :global(p) {
+        margin: 0;
+    }
+
+    .promo-beneficios-texto :global(strong) {
+        color: var(--neutral-text-inverted);
+        font-family: var(--font-shields-sans-bold), sans-serif;
+        font-weight: 700;
+    }
+
+    .promo-beneficios-texto :global(a) {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .promo-beneficios-resumen :global(p) {
+        margin: 0;
+    }
+
+    .promo-beneficios-resumen :global(p + p) {
+        margin-top: 0.25rem;
+    }
+
+    .promo-beneficios-resumen :global(strong) {
+        color: var(--neutral-text-inverted);
+        font-family: var(--font-shields-sans-bold), sans-serif;
+        font-weight: 700;
+    }
+
+    .promo-beneficios-resumen :global(a) {
+        color: inherit;
+        text-decoration: underline;
+    }
+</style>

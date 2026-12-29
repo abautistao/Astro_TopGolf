@@ -14,41 +14,30 @@ import "../styles/global.css";
 import { getSiteSetup } from "../lib/strapi.js";
 
 import HighlightCards from "../components/topgolf/HighlightCards.astro";
+import PromoBeneficios from "../components/topgolf/PromoBeneficios.astro";
 
 // ---------------------------------------------------------------------------
 // Paleta de respaldo (cuando el CMS no responde o no trae el campo).
-// Cada valor sale de un componente ya publicado de esta rama; entre paréntesis
-// el archivo y la línea donde aparece ese hex.
+// Los 12 slots salen de la tabla "TopGolf palette (12 slots)" de AGENTS.md
+// (§"TopGolf palette"), que es la fuente de verdad del CMS de producción.
+// `accent-highlight-tertiary` no aparece en esa tabla: se conserva el valor
+// que ya tenía este preview.
 // ---------------------------------------------------------------------------
 const FALLBACK = {
-    // Azul profundo: fondo por defecto de sección y color de títulos.
-    // (Component_16.astro:67, Component_28.astro:114, Component_49.astro:42)
     "surface-brand-primary": "#050786",
-    // Periwinkle: bordes y botones (Component_42.astro:188, :260)
-    "surface-brand-secondary": "#5B67C7",
-    // Verde azulado: texto de marca sobre fondo claro (Eventos.astro:63-80, :166)
-    "brand-interactive-base": "#0B7A7C",
-    // Verde oscuro de las franjas (Component_50.astro:27, Component_53.astro:35)
-    "neutral-background-strong": "#042C20",
-    // Fondo claro de sección (Eventos.astro:59, :87)
-    "neutral-background-subtle": "#F4F8F9",
-    // Blanco: los componentes lo usan como superficie clara
-    // (Blog.astro:33, Component_54.astro:44-45)
+    "surface-brand-secondary": "#000299",
+    "brand-interactive-base": "#0004FF",
+    "neutral-background-strong": "#0D1117",
+    "neutral-background-subtle": "#F1F9FF",
     "neutral-text-inverted": "#FFFFFF",
-    // Naranja de acento (Component_27.astro:27)
-    "accent-feedback-strong": "#FF7900",
-    // Cian de títulos destacados (Component_16.astro:68, Component_36.astro:97)
+    "accent-feedback-strong": "#01FF00",
     "accent-highlight-secondary": "#00FFFF",
-    // Verde brillante de CTA (Component_50.astro:72, Component_52.astro:61)
-    "accent-highlight-primary": "#2AFD94",
-    // Lila de bordes y enlaces (Component_17.astro:69, Component_36.astro:96)
+    "accent-highlight-primary": "#FFFF00",
+    // Fuera de la tabla de 12 slots: se conserva el valor previo del preview.
     "accent-highlight-tertiary": "#9981DC",
-    // Verde azulado oscuro de avisos (Eventos.astro:149)
-    "feedback-positive-dark": "#0B4F51",
-    // Verde de confirmación (Component_40.astro:146)
-    "feedback-positive-base": "#00AA55",
-    // Fondo de cajas informativas (Eventos.astro:149)
-    "feedback-info-background": "#E3F4F4"
+    "feedback-positive-dark": "#046736",
+    "feedback-positive-base": "#0C9D46",
+    "feedback-info-background": "#B2DDF5"
 };
 
 // Mismas 13 variables que inyecta src/layouts/Layout.astro, en el mismo orden,
@@ -162,6 +151,57 @@ const highlightCards = {
     ]
 };
 
+// Copy exacto del diseño "Promo ALL IN".
+const promoBeneficios = {
+    etiqueta: "EXCLUSIVO EN LÍNEA · NO SE VENDE EN TAQUILLA",
+    titulo_linea_1: "JUEGA",
+    titulo_linea_2: "SIN LÍMITE",
+    tituloHtmlTag: "h2",
+    descripcion: [
+        {
+            type: "paragraph",
+            children: [
+                {
+                    type: "text",
+                    text: "ALL IN: juego ilimitado toda tu visita, 2 bebidas y botana por "
+                },
+                { type: "text", text: "$499 por persona.", bold: true },
+                { type: "text", text: " Solo lo encuentras al reservar en topgolf.com.mx." }
+            ]
+        }
+    ],
+    // Vacío a propósito: sin override el componente usa el fondo de marca.
+    color_fondo_override: "",
+    Boton: {
+        id: 1,
+        texto: "RESERVA TU ALL IN",
+        url: "#",
+        tipo: "version_3",
+        is_dynamic: false,
+        id_boton: "",
+        data_producto_id: "",
+        data_vendedor_id: ""
+    },
+    beneficios: [
+        { id: 1, titulo: "JUEGO ILIMITADO", detalle: "Sin reloj, toda tu visita" },
+        { id: 2, titulo: "2 BEBIDAS", detalle: "Del Carrito Dobel" },
+        { id: 3, titulo: "BOTANA", detalle: "Palomitas y cacahuates" }
+    ],
+    resumen: [
+        {
+            type: "paragraph",
+            children: [{ type: "text", text: "Juego ilimitado + 2 bebidas + botana" }]
+        },
+        {
+            type: "paragraph",
+            children: [
+                { type: "text", text: "$499 por persona", bold: true },
+                { type: "text", text: " · solo en web" }
+            ]
+        }
+    ]
+};
+
 // ---------------------------------------------------------------------------
 // Catálogo: un componente nuevo = una entrada más aquí.
 //   titulo     → encabezado del preview
@@ -175,6 +215,12 @@ const entradas = [
         uid: "secciones.highlight-cards",
         Componente: HighlightCards,
         datos: highlightCards
+    },
+    {
+        titulo: "Promo ALL IN",
+        uid: "promos-topgolf.promo-beneficios",
+        Componente: PromoBeneficios,
+        datos: promoBeneficios
     }
 ];
 
