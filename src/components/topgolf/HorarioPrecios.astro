@@ -1,0 +1,335 @@
+---
+// src/components/topgolf/HorarioPrecios.astro
+// Sección "Horario de precios": leyenda de tarifas y, por día, las franjas
+// horarias con su precio.
+//
+// En escritorio cada franja es una barra cuya posición y ancho son
+// proporcionales al tiempo sobre un eje compartido por todos los días; en
+// móvil es una lista por día. El precio de una franja sale de la tarifa que
+// tiene su mismo tono.
+//
+// Todos los campos son opcionales: lo que llega vacío, nulo o con horas
+// inválidas no se renderiza, y nunca se emite un estilo con NaN.
+
+export interface TarifaHorario {
+    id?: number;
+    nombre?: string | null;
+    precio?: string | null;
+    tono?: string | null;
+}
+
+export interface FranjaHorario {
+    id?: number;
+    hora_inicio?: string | null;
+    hora_fin?: string | null;
+    tono?: string | null;
+}
+
+export interface DiaHorario {
+    id?: number;
+    nombre?: string | null;
+    franjas?: FranjaHorario[] | null;
+}
+
+export interface Props {
+    tarifas?: TarifaHorario[] | null;
+    dias?: DiaHorario[] | null;
+    nota?: string | null;
+    color_fondo_override?: string | null;
+}
+
+const { tarifas, dias, nota, color_fondo_override } = Astro.props;
+
+const texto = (valor: unknown): string => (typeof valor === 'string' ? valor.trim() : '');
+
+const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : []);
+
+// Un solo lugar por tono: el fondo de la barra y el color del texto que se
+// lee encima. Celeste lleva texto oscuro; azul y marino, texto claro.
+const TONOS = {
+    celeste: {
+        fondo: 'bg-(--accent-highlight-secondary)!',
+        precio: 'text-(--surface-brand-primary)!',
+        hora: 'text-(--surface-brand-secondary)!'
+    },
+    azul: {
+        fondo: 'bg-(--brand-interactive-base)!',
+        precio: 'text-(--neutral-text-inverted)!',
+        hora: 'text-(--neutral-text-inverted)!'
+    },
+    marino: {
+        fondo: 'bg-(--surface-brand-secondary)!',
+        precio: 'text-(--neutral-text-inverted)!',
+        hora: 'text-(--neutral-text-inverted)!'
+    }
+} as const;
+
+type Tono = keyof typeof TONOS;
+
+const esTono = (valor: unknown): valor is Tono => typeof valor === 'string' && valor in TONOS;
+
+// ---------------------------------------------------------------------------
+// Horas: Strapi las manda como "HH:mm:ss.SSS"; se muestran como "HH:mm".
+// ---------------------------------------------------------------------------
+const MINUTOS_DIA = 24 * 60;
+
+interface Hora {
+    minutos: number;
+    etiqueta: string;
+}
+
+const leerHora = (valor: unknown): Hora | null => {
+    if (typeof valor !== 'string') return null;
+    const coincide = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/.exec(valor.trim());
+    if (!coincide) return null;
+    const horas = Number(coincide[1]);
+    const minutos = Number(coincide[2]);
+    const segundos = coincide[3] ? Number(coincide[3]) : 0;
+    if (!Number.isFinite(horas) || !Number.isFinite(minutos) || !Number.isFinite(segundos)) return null;
+    if (horas > 23 || minutos > 59 || segundos > 59) return null;
+    return {
+        minutos: horas * 60 + minutos + segundos / 60,
+        etiqueta: `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`
+    };
+};
+
+// Un fin como 17:59 cierra a las 18:00: la franja cubre hasta el último minuto
+// de esa hora y así se toca con la siguiente. Una franja que termina a la
+// hora de inicio o antes cruza la medianoche.
+const finEnEje = (inicio: number, fin: number): number => {
+    let resultado = fin;
+    if (Math.floor(fin) % 60 === 59) resultado = Math.ceil(fin / 60) * 60;
+    if (resultado <= inicio) resultado += MINUTOS_DIA;
+    return resultado;
+};
+
+const redondear = (valor: number): number =>
+    Number.isFinite(valor) ? Math.round(valor * 10000) / 10000 : 0;
+
+// ---------------------------------------------------------------------------
+// Tarifas: el precio se escribe una sola vez por tarifa y cada franja lo toma
+// por su tono. La leyenda muestra una entrada por tarifa.
+// ---------------------------------------------------------------------------
+const precioPorTono = new Map<Tono, string>();
+
+for (const item of lista(tarifas)) {
+    const tarifa = item as TarifaHorario | null;
+    if (!tarifa || !esTono(tarifa.tono)) continue;
+    if (!precioPorTono.has(tarifa.tono)) precioPorTono.set(tarifa.tono, texto(tarifa.precio));
+}
+
+const leyenda = lista(tarifas)
+    .map((item) => {
+        const tarifa = item as TarifaHorario | null;
+        if (!tarifa || !esTono(tarifa.tono)) return null;
+        const textoLeyenda = [texto(tarifa.precio), texto(tarifa.nombre)].filter(Boolean).join(' ');
+        return textoLeyenda ? { tono: tarifa.tono, texto: textoLeyenda } : null;
+    })
+    .filter((item): item is { tono: Tono; texto: string } => item !== null);
+
+// ---------------------------------------------------------------------------
+// Franjas: se descartan las que no traen horas válidas o un tono conocido.
+// ---------------------------------------------------------------------------
+interface Barra {
+    tono: Tono;
+    etiqueta: string;
+    precio: string;
+    inicio: number;
+    fin: number;
+    izquierda: number;
+    ancho: number;
+    espacio: number;
+    pegaIzquierda: boolean;
+    pegaDerecha: boolean;
+}
+
+interface DiaResuelto {
+    nombre: string;
+    barras: Barra[];
+}
+
+const diasResueltos: DiaResuelto[] = lista(dias)
+    .map((item) => {
+        const dia = item as DiaHorario | null;
+        if (!dia) return null;
+
+        const barras = lista(dia.franjas)
+            .map((itemFranja) => {
+                const franja = itemFranja as FranjaHorario | null;
+                if (!franja || !esTono(franja.tono)) return null;
+                const inicio = leerHora(franja.hora_inicio);
+                const fin = leerHora(franja.hora_fin);
+                if (!inicio || !fin) return null;
+                return {
+                    tono: franja.tono,
+                    precio: precioPorTono.get(franja.tono) ?? '',
+                    etiqueta: `${inicio.etiqueta} – ${fin.etiqueta}`,
+                    inicio: inicio.minutos,
+                    fin: finEnEje(inicio.minutos, fin.minutos)
+                };
+            })
+            .filter((barra): barra is Omit<Barra, 'izquierda' | 'ancho' | 'espacio' | 'pegaIzquierda' | 'pegaDerecha'> => barra !== null)
+            .sort((a, b) => a.inicio - b.inicio);
+
+        if (barras.length === 0) return null;
+        return { nombre: texto(dia.nombre), barras };
+    })
+    .filter((dia): dia is DiaResuelto => dia !== null);
+
+// ---------------------------------------------------------------------------
+// Eje compartido: del inicio más temprano al fin más tardío de los datos.
+// ---------------------------------------------------------------------------
+const todasLasBarras = diasResueltos.flatMap((dia) => dia.barras);
+const ejeInicio = todasLasBarras.length > 0 ? Math.min(...todasLasBarras.map((barra) => barra.inicio)) : 0;
+const ejeFin = todasLasBarras.length > 0 ? Math.max(...todasLasBarras.map((barra) => barra.fin)) : 0;
+const eje = ejeFin - ejeInicio;
+const ejeValido = Number.isFinite(eje) && eje > 0;
+
+const diasConEje: DiaResuelto[] = diasResueltos.map((dia) => {
+    let cursor = 0;
+
+    const barras = dia.barras.map((barra) => {
+        const izquierdaBruta = ejeValido ? ((barra.inicio - ejeInicio) / eje) * 100 : 0;
+        const anchoBruto = ejeValido ? ((barra.fin - barra.inicio) / eje) * 100 : 0;
+        // Nunca se pisa a la barra anterior ni se sale del 100 % del eje.
+        const izquierda = redondear(Math.min(Math.max(izquierdaBruta, cursor), 100));
+        const ancho = redondear(Math.min(Math.max(anchoBruto, 0), 100 - izquierda));
+        const espacio = redondear(Math.max(izquierda - cursor, 0));
+        cursor = izquierda + ancho;
+        return { ...barra, izquierda, ancho, espacio, pegaIzquierda: false, pegaDerecha: false };
+    });
+
+    barras.forEach((barra, indice) => {
+        const anterior = barras[indice - 1];
+        const siguiente = barras[indice + 1];
+        barra.pegaIzquierda = Boolean(anterior) && Math.abs(barra.inicio - anterior.fin) <= 0.5;
+        barra.pegaDerecha = Boolean(siguiente) && Math.abs(siguiente.inicio - barra.fin) <= 0.5;
+    });
+
+    return { ...dia, barras };
+});
+
+// Separación blanca entre barras que se tocan (el fondo del componente).
+const separacion = (barra: Barra): string => {
+    const sombras: string[] = [];
+    if (barra.pegaIzquierda) sombras.push('inset 2px 0 0 0 var(--neutral-text-inverted)');
+    if (barra.pegaDerecha) sombras.push('inset -2px 0 0 0 var(--neutral-text-inverted)');
+    return sombras.length > 0 ? `box-shadow: ${sombras.join(', ')};` : '';
+};
+
+const estiloBarra = (barra: Barra): string =>
+    `margin-left: ${barra.espacio}%; width: ${barra.ancho}%;${separacion(barra)}`;
+
+const notaVisible = texto(nota);
+const fondo = typeof color_fondo_override === 'string' ? color_fondo_override.trim() : '';
+const hayContenido = leyenda.length > 0 || diasConEje.length > 0 || notaVisible !== '';
+---
+
+{hayContenido && (
+    <section
+        class="w-full overflow-hidden bg-(--neutral-text-inverted)! py-12 lg:py-20"
+        style={fondo ? `background-color: ${fondo}` : undefined}
+    >
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-8">
+            {leyenda.length > 0 && (
+                <ul class="mb-6 flex flex-wrap items-center gap-x-7 gap-y-3">
+                    {leyenda.map((item) => (
+                        <li class="flex items-center gap-3">
+                            <span
+                                class:list={['h-[15px] w-[15px] shrink-0', TONOS[item.tono].fondo]}
+                                aria-hidden="true"
+                            ></span>
+                            <span class="font-(family-name:--font-shields-sans-bold)! text-sm font-bold text-(--neutral-background-strong)!">
+                                {item.texto}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {diasConEje.length > 0 && (
+                <div class="hidden! lg:block!">
+                    <div class="border-t border-(--neutral-background-strong)/10!">
+                        {diasConEje.map((dia) => (
+                            <div class="flex items-center border-b border-(--neutral-background-strong)/10! py-2.5">
+                                <h3 class="w-[168px] shrink-0 pr-4 font-(family-name:--font-shields-sans-semibold-condensed)! text-[26px] leading-[1.05] font-semibold uppercase break-words text-(--neutral-background-strong)!">
+                                    {dia.nombre}
+                                </h3>
+                                <div class="flex min-h-[62px] min-w-0 flex-1 items-stretch">
+                                    {dia.barras.map((barra) => (
+                                        <div
+                                            class:list={[
+                                                'flex min-w-0 shrink-0 flex-col justify-center px-3 py-2',
+                                                TONOS[barra.tono].fondo
+                                            ]}
+                                            style={estiloBarra(barra)}
+                                        >
+                                            <span
+                                                class:list={[
+                                                    'text-xs leading-tight break-words',
+                                                    TONOS[barra.tono].hora
+                                                ]}
+                                            >
+                                                {barra.etiqueta}
+                                            </span>
+                                            {barra.precio && (
+                                                <span
+                                                    class:list={[
+                                                        'font-(family-name:--font-shields-sans-bold)! text-[24px] leading-none font-bold break-words',
+                                                        TONOS[barra.tono].precio
+                                                    ]}
+                                                >
+                                                    {barra.precio}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {diasConEje.length > 0 && (
+                <div class="lg:hidden!">
+                    <div class="border-t border-(--neutral-background-strong)/10!">
+                        {diasConEje.map((dia) => (
+                            <div class="border-b border-(--neutral-background-strong)/10! py-6">
+                                {dia.nombre && (
+                                    <h3 class="font-(family-name:--font-shields-sans-semibold-condensed)! text-[26px] leading-[1.05] font-semibold uppercase break-words text-(--neutral-background-strong)!">
+                                        {dia.nombre}
+                                    </h3>
+                                )}
+                                <ul class="mt-5 flex flex-col gap-4">
+                                    {dia.barras.map((barra) => (
+                                        <li class="flex items-center gap-4">
+                                            <span
+                                                class:list={['h-3.5 w-3.5 shrink-0', TONOS[barra.tono].fondo]}
+                                                aria-hidden="true"
+                                            ></span>
+                                            <span class="min-w-0 flex-1 font-(family-name:--font-shields-sans-regular)! text-sm break-words text-(--neutral-background-strong)/85!">
+                                                {barra.etiqueta}
+                                            </span>
+                                            {barra.precio && (
+                                                <span class="shrink-0 font-(family-name:--font-shields-sans-bold)! text-[24px] leading-none font-bold text-(--neutral-background-strong)!">
+                                                    {barra.precio}
+                                                </span>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {notaVisible && (
+                <p class="mt-6 font-(family-name:--font-shields-sans-regular)! text-xs leading-relaxed text-(--neutral-background-strong)/40!">
+                    {notaVisible}
+                </p>
+            )}
+        </div>
+    </section>
+)}

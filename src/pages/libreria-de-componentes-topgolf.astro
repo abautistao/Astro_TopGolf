@@ -15,6 +15,7 @@ import { getSiteSetup } from "../lib/strapi.js";
 
 import HighlightCards from "../components/topgolf/HighlightCards.astro";
 import PromoBeneficios from "../components/topgolf/PromoBeneficios.astro";
+import HorarioPrecios from "../components/topgolf/HorarioPrecios.astro";
 
 // ---------------------------------------------------------------------------
 // Paleta de respaldo (cuando el CMS no responde o no trae el campo).
@@ -202,6 +203,73 @@ const promoBeneficios = {
     ]
 };
 
+// Copy exacto del diseño "Horario de precios": 5 grupos de día, todas las
+// franjas y la nota al pie. Las horas llegan como las manda Strapi.
+const franja = (id, hora_inicio, hora_fin, tono) => ({
+    id,
+    hora_inicio: `${hora_inicio}:00.000`,
+    hora_fin: `${hora_fin}:00.000`,
+    tono
+});
+
+const horarioPrecios = {
+    tarifas: [
+        { id: 1, nombre: "Mediodía", precio: "$199", tono: "celeste" },
+        { id: 2, nombre: "Tarde", precio: "$249", tono: "azul" },
+        { id: 3, nombre: "Noche", precio: "$299", tono: "marino" }
+    ],
+    dias: [
+        {
+            id: 1,
+            nombre: "Lunes a miércoles",
+            franjas: [
+                franja(1, "12:00", "17:59", "celeste"),
+                franja(2, "18:00", "23:00", "azul")
+            ]
+        },
+        {
+            id: 2,
+            nombre: "Jueves",
+            franjas: [
+                franja(3, "12:00", "14:59", "celeste"),
+                franja(4, "15:00", "17:59", "azul"),
+                franja(5, "18:00", "23:00", "marino")
+            ]
+        },
+        {
+            id: 3,
+            nombre: "Viernes",
+            franjas: [
+                franja(6, "12:00", "14:59", "celeste"),
+                franja(7, "15:00", "17:59", "azul"),
+                franja(8, "18:00", "22:59", "marino"),
+                franja(9, "23:00", "01:00", "celeste")
+            ]
+        },
+        {
+            id: 4,
+            nombre: "Sábado",
+            franjas: [
+                franja(10, "11:00", "13:59", "celeste"),
+                franja(11, "14:00", "17:59", "azul"),
+                franja(12, "18:00", "22:59", "marino"),
+                franja(13, "23:00", "01:00", "celeste")
+            ]
+        },
+        {
+            id: 5,
+            nombre: "Domingo",
+            franjas: [
+                franja(14, "10:00", "13:59", "celeste"),
+                franja(15, "14:00", "22:00", "azul")
+            ]
+        }
+    ],
+    nota: "Precio por persona por hora de juego, IVA incluido.",
+    // Vacío a propósito: sin override el componente usa el fondo de marca.
+    color_fondo_override: ""
+};
+
 // ---------------------------------------------------------------------------
 // Catálogo: un componente nuevo = una entrada más aquí.
 //   titulo     → encabezado del preview
@@ -221,6 +289,12 @@ const entradas = [
         uid: "promos-topgolf.promo-beneficios",
         Componente: PromoBeneficios,
         datos: promoBeneficios
+    },
+    {
+        titulo: "Horario de precios",
+        uid: "precios-topgolf.horario-precios",
+        Componente: HorarioPrecios,
+        datos: horarioPrecios
     }
 ];
 
