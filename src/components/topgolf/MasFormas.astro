@@ -1,0 +1,96 @@
+---
+import { Image } from "astro:assets";
+import { stringifyRichText, getStrapiUrl } from "../../lib/strapi";
+import type { Boton } from "./elements/Button.astro";
+import Button from "./elements/Button.astro";
+
+export interface Item {
+  imagen: string;
+  badge: string;
+  badge_color: string;
+  title: string;
+  title_color: string;
+  subtitle: string;
+  subtitle_color: string;
+  description: string;
+  description_color: string;
+  Boton: Boton
+}
+
+interface Props {
+    background_color?: string;
+    title?: string;
+    title_color?: string;
+    formas_card: Item[];
+}
+
+const { background_color, title, title_color, formas_card } = Astro.props;
+---
+
+<section
+  class:list={[
+    'py-16 md:py-24',
+    background_color && 'bg-(--bg-hielo)',
+  ]}
+  style={background_color ? `--bg-hielo: ${background_color};` : undefined}
+>
+  <div class="container mx-auto px-4 lg:px-0">
+    {title && (
+      <h2 
+        class="max-w-50 md:max-w-full text-3xl md:text-5xl text-(--brand-interactive-base) font-(family-name:--font-shields-sans-semibold-condensed) mb-10"
+        style={title_color ? `color: ${title_color}` : ""}
+      >
+        {title}
+      </h2>
+    )}
+
+    {formas_card.length > 0 && (
+      <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        {formas_card?.map((item) => (
+          <article class="group flex flex-col cursor-pointer">
+            {item.imagen && (
+              <div class="mb-4 aspect-4/3 w-full overflow-hidden rounded-lg bg-slate-200">
+                <Image
+                    src={getStrapiUrl(item.imagen)}
+                    alt={title || ""}
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 "
+                    inferSize={true}
+                    loading="eager"
+                />
+                
+              </div>
+            )}
+
+            {item.badge && (
+                <span 
+                    class="text-sm font-(family-name:--font-shields-sans-semibold-condensed) mb-2"
+                    style={item.badge_color ? `color: ${item.badge_color}` : ""}                
+                >{item.badge}</span>
+            )}
+
+            {item.title && (
+              <h3 
+                class="text-xl md:text-2xl font-(family-name:--font-shields-sans-semibold-condensed)"
+                style={item.title_color ? `color: ${item.title_color}` : ""}>
+                {item.title}
+              </h3>
+            )}
+
+            {item.description && (
+                <div
+                    class="font-(family-name:--font-shields-sans-regular) mb-4 md:mb-8" 
+                    set:html={stringifyRichText(item.description)}
+                    style={item.description_color ? `color: ${item.description_color}` : ""}></div>
+            )}
+
+            {item.Boton && (
+                <Button botones={[item.Boton]} clase="flex justify-start"></Button>
+            )}
+
+            
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</section>

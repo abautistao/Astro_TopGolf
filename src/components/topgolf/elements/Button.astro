@@ -4,7 +4,7 @@ export interface Boton {
     id: number;
     texto: string;
     url: string;
-    tipo: 'version_1' | 'version_2'| 'version_3'| 'version_4'| 'version_5'| 'version_6' | 'version_7';
+    tipo: 'version_1' | 'version_2'| 'version_3'| 'version_4'| 'version_5'| 'version_6' | 'version_7' | 'link';
     label?: string;
     label_color?: string;
     is_dynamic: boolean;
@@ -34,19 +34,20 @@ const {
                 href={formatUrl(boton.url)}
                 class:list={[
                     'transform rounded-full font-bold uppercase transition-all hover:scale-105 font-(family-name:--font-shields-sans-bold)',
-                    'w-[100%] sm:w-auto',
-                    '!px-4 !py-3 sm:!px-8 sm:!py-3',
-                    'text-center flex justify-center items-center text-sm sm:text-base hover:!no-underline hover:cursor-pointer',
+                    'w-full sm:w-auto',
+                    'px-4 py-3 sm:px-8 sm:py-3',
+                    'text-center flex justify-center items-center text-sm sm:text-base hover:no-underline! hover:cursor-pointer!',
 
                     {
-                        'bg-[var(--neutral-text-inverted)] text-[var(--surface-brand-primary)] shadow-lg hover:text-[var(--surface-brand-primary)]': boton.tipo === 'version_1',
-                        'border-2 border-[var(--accent-highlight-secondary)] text-[var(--accent-highlight-secondary)] hover:text-[var(--accent-highlight-secondary)]': boton.tipo === 'version_2',
-                        'bg-[var(--brand-interactive-base)] text-[var(--neutral-text-inverted)] hover:text-[var(--neutral-text-inverted)]': boton.tipo === 'version_3',
-                        'bg-[var(--surface-brand-primary)] text-[var(--accent-highlight-secondary)] hover:text-[var(--accent-highlight-secondary)]': boton.tipo === 'version_4',
-                        'border-2 border-[var(--brand-interactive-base)] text-[var(--brand-interactive-base)] hover:text-[var(--brand-interactive-base)]':  boton.tipo === 'version_5',
-                        'border-2 border-[var(--neutral-text-inverted)] text-[var(--neutral-text-inverted)] hover:text-[var(--neutral-text-inverted)]':  boton.tipo === 'version_6',
+                        'bg-(--neutral-text-inverted) text-(--surface-brand-primary) shadow-lg hover:text-(--surface-brand-primary)': boton.tipo === 'version_1',
+                        'border-2 border-(--accent-highlight-secondary) text-(--accent-highlight-secondary) hover:text-(--accent-highlight-secondary)': boton.tipo === 'version_2',
+                        'bg-(--brand-interactive-base) text-(--neutral-text-inverted) hover:text-(--neutral-text-inverted)': boton.tipo === 'version_3',
+                        'bg-(--surface-brand-primary) text-(--accent-highlight-secondary) hover:text-(--accent-highlight-secondary)': boton.tipo === 'version_4',
+                        'border-2 border-(--brand-interactive-base) text-(--brand-interactive-base) hover:text-(--brand-interactive-base)':  boton.tipo === 'version_5',
+                        'border-2 border-(--neutral-text-inverted) text-(--neutral-text-inverted) hover:text-(--neutral-text-inverted)':  boton.tipo === 'version_6',
                         'bg-red-700 text-white hover:text-(--neutral-text-inverted)':  boton.tipo === 'version_7',
-                        'dynamic_btn': boton.is_dynamic
+                        'dynamic_btn': boton.is_dynamic,
+                        'rounded-none! pl-0! pr-0! sm:p-0! sm:px-0! capitalize! pb-1! border-b-2! border-(--brand-interactive-brand)! text-(--brand-interactive-base)! hover:scale-100!': boton.tipo == 'link',
                     }
                 ]}
                 set:html={boton.texto}

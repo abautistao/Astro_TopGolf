@@ -1,0 +1,95 @@
+---
+import type { Boton } from './elements/Button.astro';
+import { stringifyRichText } from "../../lib/strapi";
+import Button from "./elements/Button.astro";
+
+interface Props {
+  is_full_width: boolean
+  background_color: string;
+  title: string;
+  title_color: string;
+  badge: string;
+  badge_color: string;
+  badge_color_background: string;
+  description: any[];
+  description_color: string;
+  Boton: Boton
+}
+
+const {
+  is_full_width,
+  background_color,
+  title,
+  title_color,
+  badge,
+  badge_color,
+  badge_color_background,
+  description,
+  description_color,
+  Boton
+} = Astro.props;
+---
+
+<section 
+  class:list={[
+    'py-16 md:py-24',
+  ]}
+  
+>
+    <div class:list={[
+        !is_full_width && 'container mx-auto px-4 lg:px-0'
+    ]}
+    
+    >
+        <div 
+            class:list={[
+                "flex flex-col md:flex-row justify-between items-start md:items-center py-7 px-8 rounded-lg overflow-hidden",
+                background_color && 'bg-(--bg-cta)',
+                is_full_width && 'rounded-none!'
+            ]}
+            style={background_color ? `--bg-cta: ${background_color};` : undefined}
+            >
+            <div class="bannerCTA-heading">
+                {title && (
+                    <div class="font-(family-name:--font-titling-gothic-fb-extended-bold)! text-(--surface-brand-primary) mb-4 lg:mb-2">
+                        {badge && (
+                            <span 
+                                class:list={[
+                                  "max-w-auto text-base inline-block text-(--surface-brand-primary) font-(family-name:--font-shields-sans-semibold-condensed) mb-2",
+                                  badge_color_background && '-rotate-3 px-2'
+                                ]}
+                                style={badge_color ? `color: ${badge_color}; background-color: ${badge_color_background || ''}` : ""}
+                            >
+                                {badge}
+                            </span>
+                        )}
+    
+                        
+                        <h2 class="text-2xl md:text-5xl text-(--surface-brand-primary) font-(family-name:--font-shields-sans-semibold-condensed)" style={title_color ? `color: ${title_color}`: ""}>{title}</h2>
+                        
+                    </div>
+                )}
+    
+                {description && (
+                    <div set:html={stringifyRichText(description)} class="bannerCTA-description text-xl font-(family-name:--font-shields-sans-regular) text-(--accent-feedback-strong) mb-4 lg:mb-0" style={description_color ? `color: ${description_color}`: ""}></div>
+                )}
+            </div>
+    
+            <div class="bannerCTA-btn">
+                
+                {Boton && (
+                        <div class="relative animate-fade-in-up delay-300">
+                            <Button botones={Boton} clase="flex flex-col items-start md:justify-start md:flex-row gap-4"/>
+                        </div>
+                    )
+                }
+                
+            </div>
+        </div>
+    </div>
+</section>
+<style>
+    .bannerCTA-description :global(p > strong) {
+        font-family: var(--font-shields-sans-black);
+    } 
+</style>
