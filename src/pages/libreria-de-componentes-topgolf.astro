@@ -1,0 +1,311 @@
+---
+// src/pages/libreria-de-componentes-topgolf.astro
+// Catálogo de los componentes NUEVOS de TopGolf, con datos dummy.
+//
+// Ruta: /libreria-de-componentes-topgolf
+//
+// Vista autónoma: NO usa el Layout del sitio. El chrome (header/footer) depende
+// del CMS y topgolf/Header.astro revienta cuando los datos llegan nulos; un
+// preview de componentes tiene que funcionar aunque el CMS esté vacío o caído.
+// Alpine no se importa aquí: la integración @astrojs/alpinejs de
+// astro.config.mjs lo inyecta como script de página en todas las rutas.
+
+import "../styles/global.css";
+import { getSiteSetup } from "../lib/strapi.js";
+
+import HighlightCards from "../components/topgolf/HighlightCards.astro";
+
+// ---------------------------------------------------------------------------
+// Paleta de respaldo (cuando el CMS no responde o no trae el campo).
+// Cada valor sale de un componente ya publicado de esta rama; entre paréntesis
+// el archivo y la línea donde aparece ese hex.
+// ---------------------------------------------------------------------------
+const FALLBACK = {
+    // Azul profundo: fondo por defecto de sección y color de títulos.
+    // (Component_16.astro:67, Component_28.astro:114, Component_49.astro:42)
+    "surface-brand-primary": "#050786",
+    // Periwinkle: bordes y botones (Component_42.astro:188, :260)
+    "surface-brand-secondary": "#5B67C7",
+    // Verde azulado: texto de marca sobre fondo claro (Eventos.astro:63-80, :166)
+    "brand-interactive-base": "#0B7A7C",
+    // Verde oscuro de las franjas (Component_50.astro:27, Component_53.astro:35)
+    "neutral-background-strong": "#042C20",
+    // Fondo claro de sección (Eventos.astro:59, :87)
+    "neutral-background-subtle": "#F4F8F9",
+    // Blanco: los componentes lo usan como superficie clara
+    // (Blog.astro:33, Component_54.astro:44-45)
+    "neutral-text-inverted": "#FFFFFF",
+    // Naranja de acento (Component_27.astro:27)
+    "accent-feedback-strong": "#FF7900",
+    // Cian de títulos destacados (Component_16.astro:68, Component_36.astro:97)
+    "accent-highlight-secondary": "#00FFFF",
+    // Verde brillante de CTA (Component_50.astro:72, Component_52.astro:61)
+    "accent-highlight-primary": "#2AFD94",
+    // Lila de bordes y enlaces (Component_17.astro:69, Component_36.astro:96)
+    "accent-highlight-tertiary": "#9981DC",
+    // Verde azulado oscuro de avisos (Eventos.astro:149)
+    "feedback-positive-dark": "#0B4F51",
+    // Verde de confirmación (Component_40.astro:146)
+    "feedback-positive-base": "#00AA55",
+    // Fondo de cajas informativas (Eventos.astro:149)
+    "feedback-info-background": "#E3F4F4"
+};
+
+// Mismas 13 variables que inyecta src/layouts/Layout.astro, en el mismo orden,
+// con el nombre del campo de setup-site en Strapi.
+const VARIABLES = [
+    ["surface-brand-primary", "surface_brand_primary"],
+    ["surface-brand-secondary", "surface_brand_secondary"],
+    ["brand-interactive-base", "brand_interactive_base"],
+    ["neutral-background-subtle", "neutral_background_subtle"],
+    ["neutral-text-inverted", "neutral_text_inverted"],
+    ["accent-feedback-strong", "accent_feedback_strong"],
+    ["accent-highlight-secondary", "accent_highlight_secondary"],
+    ["accent-highlight-primary", "accent_highlight_primary"],
+    ["feedback-positive-dark", "feedback_positive_dark"],
+    ["feedback-positive-base", "feedback_positive_base"],
+    ["feedback-info-background", "feedback_info_background"],
+    ["neutral-background-strong", "neutral_background_strong"],
+    ["accent-highlight-tertiary", "accent_highlight_tertiary"]
+];
+
+// getSiteSetup() devuelve null si el CMS responde 403/404 o no está arriba, y
+// lanza si PUBLIC_STRAPI_API_URL no está definida: ambos casos caen al respaldo.
+let setupData = null;
+try {
+    setupData = await getSiteSetup();
+} catch (error) {
+    console.warn(
+        `[libreria-topgolf] setup-site no disponible, se usa la paleta de respaldo: ${
+            error instanceof Error ? error.message : String(error)
+        }`
+    );
+}
+
+const desdeCms = VARIABLES.filter(([, campo]) => setupData?.[campo]).length;
+
+// Igual que en Layout.astro, pero variable por variable: la del CMS cuando
+// viene, la del respaldo cuando no.
+const customStyles = `
+    :root {
+        ${VARIABLES.map(
+            ([variable, campo]) =>
+                `--${variable}: ${setupData?.[campo] || FALLBACK[variable]};`
+        ).join("\n        ")}
+    }
+    .bg-custom-gradient {
+        background-image: linear-gradient(to right, var(--surface-brand-secondary), var(--brand-interactive-base));
+    }
+`;
+
+// ---------------------------------------------------------------------------
+// Datos dummy (no vienen del CMS).
+// ---------------------------------------------------------------------------
+const highlightCards = {
+    // Vacíos a propósito: sin override el componente usa las variables de marca.
+    background_color: "",
+    title: "Topgolf en números",
+    title_color: "",
+    columns: "3",
+    // (Eventos.astro:165)
+    separator_color: "#E3EAF0",
+    title_card_color: "",
+    subtitle_card_color: "",
+    description_color: "",
+    highlight_card: [
+        {
+            title: "70+",
+            subtitle: "Bahías de juego",
+            description: [
+                {
+                    type: "paragraph",
+                    children: [
+                        {
+                            type: "text",
+                            text: "Cada bahía tiene su propia pantalla y sensores que siguen la pelota."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            title: "3",
+            subtitle: "Niveles de juego",
+            description: [
+                {
+                    type: "paragraph",
+                    children: [
+                        { type: "text", text: "Principiante, intermedio y avanzado: " },
+                        { type: "text", text: "todos pueden jugar", bold: true },
+                        { type: "text", text: "." }
+                    ]
+                }
+            ]
+        },
+        {
+            title: "200+",
+            subtitle: "Platillos y bebidas",
+            description: [
+                {
+                    type: "paragraph",
+                    children: [
+                        { type: "text", text: "Menú para compartir sin levantarse de la bahía. " },
+                        {
+                            type: "link",
+                            url: "#",
+                            children: [{ type: "text", text: "Ver el menú" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+};
+
+// ---------------------------------------------------------------------------
+// Catálogo: un componente nuevo = una entrada más aquí.
+//   titulo     → encabezado del preview
+//   uid        → UID de Strapi que se muestra arriba del preview
+//   Componente → import de Astro
+//   datos      → props dummy del componente
+// ---------------------------------------------------------------------------
+const entradas = [
+    {
+        titulo: "Highlight cards",
+        uid: "secciones.highlight-cards",
+        Componente: HighlightCards,
+        datos: highlightCards
+    }
+];
+
+const ancla = (uid: string) => uid.replace(/[^a-z0-9]+/gi, "-");
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Librería de componentes TopGolf</title>
+        <meta
+            name="description"
+            content="Catálogo de los componentes nuevos de TopGolf con datos dummy"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <!-- Evita la petición a /favicon.ico: cae en el catch-all [...slug] y su
+             Layout revienta con el header del CMS, lo que pinta el overlay de Vite. -->
+        <link rel="icon" href="data:," />
+        <style is:global set:html={customStyles} />
+    </head>
+    <body>
+        <div class="catalogo">
+            <header class="cabecera">
+                <h1 class="cabecera-titulo">Librería de componentes TopGolf</h1>
+                <p class="cabecera-nota">
+                    Preview con datos dummy. Paleta: {desdeCms} de {VARIABLES.length} variables
+                    tomadas del <code>setup-site</code> del CMS; el resto usa el respaldo del
+                    repositorio.
+                </p>
+                <nav class="indice" aria-label="Componentes">
+                    {entradas.map((entrada) => (
+                        <a href={`#${ancla(entrada.uid)}`}>{entrada.titulo}</a>
+                    ))}
+                </nav>
+            </header>
+
+            {entradas.map(({ titulo, uid, Componente, datos }) => (
+                <section id={ancla(uid)} class="bloque">
+                    <header class="bloque-cabecera">
+                        <h2 class="bloque-titulo">{titulo}</h2>
+                        <code class="bloque-uid">{uid}</code>
+                    </header>
+                    <div class="preview">
+                        <Componente {...datos} />
+                    </div>
+                </section>
+            ))}
+        </div>
+    </body>
+</html>
+
+<style>
+    /* El índice y los encabezados son estáticos a propósito: nada se queda
+       encima de los componentes al hacer scroll. */
+    body {
+        margin: 0;
+    }
+
+    .catalogo {
+        min-height: 100vh;
+        background: var(--neutral-background-subtle);
+        color: var(--surface-brand-primary);
+        font-family: var(--font-shields-sans-regular), system-ui, sans-serif;
+    }
+
+    .cabecera {
+        padding: 1.5rem 1rem;
+        border-bottom: 1px solid var(--accent-highlight-tertiary);
+        background: var(--neutral-text-inverted);
+    }
+
+    .cabecera-titulo {
+        margin: 0;
+        font-family: var(--font-shields-sans-black), system-ui, sans-serif;
+        font-size: 1.75rem;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+
+    .cabecera-nota {
+        margin: 0.5rem 0 0;
+        font-size: 0.85rem;
+    }
+
+    .indice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    .indice a {
+        color: var(--brand-interactive-base);
+        font-size: 0.85rem;
+        text-decoration: underline;
+    }
+
+    .bloque {
+        padding: 1.5rem 0 2.5rem;
+        scroll-margin-top: 1rem;
+    }
+
+    .bloque-cabecera {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0 1rem 0.75rem;
+    }
+
+    .bloque-titulo {
+        margin: 0;
+        font-family: var(--font-shields-sans-bold), system-ui, sans-serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .bloque-uid {
+        padding: 0.15rem 0.4rem;
+        border-radius: 0.25rem;
+        background: var(--neutral-text-inverted);
+        color: var(--surface-brand-primary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8rem;
+    }
+
+    .preview {
+        border-top: 2px dashed var(--accent-highlight-tertiary);
+        border-bottom: 2px dashed var(--accent-highlight-tertiary);
+        overflow: hidden;
+    }
+</style>
