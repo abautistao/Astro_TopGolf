@@ -1,0 +1,74 @@
+---
+import { stringifyRichText } from '../../lib/strapi';
+
+export interface Highlight {
+    title: string;
+    subtitle: string;
+    description: any[];
+}
+
+export interface Props {
+    background_color: string;
+    title: string;
+    title_color: any;
+    columns: string;
+    separator_color: string;
+    title_card_color: string;
+    subtitle_card_color: string;
+    description_color: string;
+    highlight_card: Highlight[];
+}
+
+const {
+    background_color,
+    title,
+    title_color,
+    columns,
+    separator_color,
+    title_card_color,
+    subtitle_card_color,
+    description_color,
+    highlight_card
+} = Astro.props;
+---
+<section 
+    class="highlight-section bg-(--neutral-text-inverted) py-12"
+    style={background_color ? `background-color: ${background_color}` : ""}
+>
+    <div class="container mx-auto px-4 md:px-0">
+        {title && (
+            <h2 
+                class="text-3xl md:text-5xl text-(--brand-interactive-base) font-(family-name:--font-shields-sans-semibold-condensed) md:mb-10"
+                style={title_color ? `color: ${title_color}` : ""}
+            >
+                {title}
+            </h2>
+        )}
+
+        <div 
+            class=`highlight-cards grid grid-cols-1 md:grid-cols-${columns} *:py-5 md:*:py-1 md:*:px-8 *:flex *:flex-col *:items-start *:gap-3 md:[&>*:first-child]:pl-0 divide-y md:divide-x md:divide-y-0 divide-(--separator)`
+            style={`--separator: ${separator_color};`}
+            >
+            {highlight_card.map( card => ( 
+                <div class="">
+                    <span 
+                        class="text-3xl md:text-7xl text-(--brand-interactive-base) font-(family-name:--font-shields-sans-black)"
+                        style={title_card_color ? `color: ${title_card_color}` : ""}
+                    >{card.title}</span>
+                    <span 
+                        class="text-xl md:text-2xl font-(family-name:--font-shields-sans-semibold-condensed)"
+                        style={subtitle_card_color ? `color: ${subtitle_card_color}` : ""}
+                    >{card.subtitle}</span>
+                    <div 
+                        class="font-(family-name:--font-shields-sans-regular)" 
+                        set:html={stringifyRichText(card.description)}
+                        style={description_color ? `color: ${description_color}` : ""}
+                    ></div>
+                </div>
+            ))}
+        </div>
+            
+                
+            
+    </div>
+</section>
