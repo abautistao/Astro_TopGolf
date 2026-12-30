@@ -1,0 +1,85 @@
+---
+import { Image } from "astro:assets";
+import { getStrapiUrl, stringifyRichText } from '../../lib/strapi.js';
+
+export interface StapiImage {
+  id: number;
+  url: string;
+  alternativeText: string | null;
+}
+
+interface Props {
+  background_color?: string;
+  title: string;
+  title_color: string;
+  description: any[];
+  description_color: string;
+  nota_final: string;
+  nota_final_color: string;
+  image: StapiImage;
+}
+
+const { background_color, title, title_color, description, description_color, nota_final, nota_final_color, image } = Astro.props
+---
+<section class="py-8 md:py-16" style={background_color ? `background-color: ${background_color}` : ""}>
+    <div class="container mx-auto px-4 lg:px-4">
+        <div class="flex flex-col md:flex-row items-center gap-10">
+            <Image
+                src={getStrapiUrl(image)}
+                alt={image.alternativeText ?? ''}
+                loading="lazy"
+                inferSize={true}
+                class="aspect-square md:max-w-75 object-cover transition-transform duration-300 hover:scale-105"
+            />
+
+            <div>
+                {title && (
+                    <h2 
+                        class="text-3xl md:text-6xl text-(--brand-interactive-base) font-(family-name:--font-shields-sans-semibold-condensed) mb-10"
+                        style={title_color ? `color: ${title_color}` : ""}
+                    >
+                        {title}
+                    </h2>
+                )}
+
+                {description && (
+                    <div 
+                        set:html={stringifyRichText(description)} 
+                        class="coach-content font-(family-name:--font-shields-sans-regular)"
+                        style={description_color ? `color: ${description_color}` : ""}
+                    ></div>
+                )}
+
+                {nota_final && (
+                    <p 
+                        class="mt-auto pt-2 text-sm font-semibold font-(family-name:--font-shields-sans-black-condensed) text-(--neutral-background-strong)"
+                        style={nota_final_color ? `color: ${nota_final_color}` : ""}
+                    >
+                    {nota_final}
+                    </p>
+                )}
+            </div>
+        </div>
+    </div>
+</section>
+<style>
+  .coach-content :global(p > strong) {
+    font-family: var(--font-shields-sans-black-condensed);
+    font-size: 1.065rem;
+    font-weight: bold;
+  }
+
+  .coach-content :global(p) {
+    margin-bottom: .85rem;
+  }
+
+  .coach-content :global(ul) {
+    list-style: disc !important;
+    padding-left: 2rem;
+    
+  }
+  
+  .coach-content :global(ul > li::marker) {
+    color: var(--brand-interactive-base); /* o var(--tu-variable) */
+  }
+</style>

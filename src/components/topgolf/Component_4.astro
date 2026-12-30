@@ -33,27 +33,25 @@ const componentButtons: Boton[] = (Boton && !Array.isArray(Boton) ? [Boton] : Bo
 const HeadingTag = getHeadingTag(nivel_heading);
 ---
 
-<section class="bg-[var(--neutral-text-inverted)] py-13">
+<section class="bg-(--neutral-text-inverted) py-13">
     <div class="max-w-8xl mx-auto px-4">
-        <div class="flex flex-col items-center gap-8">
+        <div class="flex flex-col items-center gap-10">
 
             <div class="flex flex-col items-center gap-4 md:flex-row md:gap-x-8">
-                <div class="inline-block bg-[var(--accent-feedback-strong)] transform -rotate-3 shadow-md shrink-0">
-                    <HeadingTag class="text-3xl md:text-5xl font-semibold text-[var(--surface-brand-primary)] py-3 px-8 uppercase tracking-tighter font-(family-name:--font-shields-sans-semibold-condensed)">
+                <div class="inline-block bg-(--accent-feedback-strong) transform -rotate-3 shadow-md shrink-0">
+                    <HeadingTag class="text-3xl md:text-5xl font-semibold text-(--surface-brand-primary) py-3 px-8 uppercase tracking-tighter font-(family-name:--font-shields-sans-semibold-condensed)">
                         {titulo || "¿Listo para jugar?"}
                     </HeadingTag>
                 </div>
 
-                <p class="text-xl text-center md:text-left text-[var(--neutral-background-strong)] font-(family-name:--font-shields-sans-regular)">
-                {subtitulo || "Arma tu plan y visita Topgolf Monterrey"}
-                </p>
+                <ButtonGroup
+                    botones={componentButtons}
+                    clase="w-full flex flex-col items-center gap-4 sm:w-auto sm:flex-row"
+                />
 
             </div>
 
-            <ButtonGroup
-                botones={componentButtons}
-                clase="w-full flex flex-col items-center gap-4 sm:w-auto sm:flex-row"
-            />
+            
 
         </div>
     </div>
