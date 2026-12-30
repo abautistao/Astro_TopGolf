@@ -1,0 +1,225 @@
+---
+// src/components/topgolf/Membresias.astro
+// Sección "Membresías": una columna por membresía con su nombre, su precio, su
+// descripción y su botón.
+//
+// En escritorio las columnas son iguales y quedan separadas por reglas
+// verticales; los botones de las columnas vecinas se alinean abajo porque cada
+// columna se estira a la altura de la más alta. En móvil es una sola columna y
+// las reglas son horizontales, entre una membresía y la siguiente.
+//
+// Todos los campos son opcionales: lo que llega vacío, nulo o con un rich text
+// sin texto no se renderiza, una membresía sin nada visible no ocupa columna y
+// el nombre cae en h3 cuando la etiqueta pedida no está en la lista permitida.
+//
+// El botón es azul de marca y en hover pasa al azul marino de la marca: en el
+// diseño el botón de "Platinum" sale más oscuro que el de "Corporativa" con la
+// misma forma y el mismo tamaño, y en móvil los dos salen iguales, así que es
+// el estado hover y no un estilo aparte.
+
+import { stringifyRichText, formatUrl } from '../../lib/strapi.js';
+import type { Boton } from './elements/Button.astro';
+
+export interface Membresia {
+    id?: number;
+    nombre?: string | null;
+    nombreHtmlTag?: string | null;
+    precio?: string | null;
+    descripcion?: unknown;
+    Boton?: Boton | Boton[] | null;
+}
+
+export interface Props {
+    membresias?: Membresia[] | null;
+    color_fondo_override?: string | null;
+}
+
+const { membresias, color_fondo_override } = Astro.props;
+
+// Etiquetas permitidas para el nombre; cualquier otro valor cae en h3.
+const TAGS_PERMITIDOS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'p'];
+
+const texto = (valor: unknown): string =>
+    typeof valor === 'string' ? valor.trim() : '';
+
+// El rich text puede llegar a medio llenar: si un bloque no trae children,
+// stringifyRichText lanza y el componente entero se cae.
+const htmlSeguro = (valor: unknown): string => {
+    try {
+        return stringifyRichText(valor as never) || '';
+    } catch (error) {
+        console.warn(
+            `[Membresias] rich text inválido, se omite: ${
+                error instanceof Error ? error.message : String(error)
+            }`
+        );
+        return '';
+    }
+};
+
+// Un rich text con párrafos vacíos devuelve <p><br/></p>: sin texto visible no
+// cuenta como contenido y no se renderiza.
+const tieneContenido = (html: string): boolean =>
+    /<img\b/i.test(html) ||
+    html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim() !== '';
+
+const richText = (valor: unknown): string => {
+    const html = htmlSeguro(valor);
+    return tieneContenido(html) ? html : '';
+};
+
+interface MembresiaResuelta {
+    nombre: string;
+    nombreTag: string;
+    precio: string;
+    descripcionHtml: string;
+    botones: Boton[];
+}
+
+const items: MembresiaResuelta[] = (Array.isArray(membresias) ? membresias : [])
+    .map((item) => {
+        if (!item) return null;
+
+        const nombre = texto(item.nombre);
+        const precio = texto(item.precio);
+        const descripcionHtml = richText(item.descripcion);
+        const botones: Boton[] = (
+            Array.isArray(item.Boton) ? item.Boton : item.Boton ? [item.Boton] : []
+        ).filter((boton) => boton && texto(boton.texto) !== '');
+
+        // Una membresía sin nada visible no ocupa columna.
+        if (nombre === '' && precio === '' && descripcionHtml === '' && botones.length === 0) {
+            return null;
+        }
+
+        const tagSolicitado = typeof item.nombreHtmlTag === 'string' ? item.nombreHtmlTag : '';
+        return {
+            nombre,
+            nombreTag: TAGS_PERMITIDOS.includes(tagSolicitado) ? tagSolicitado : 'h3',
+            precio,
+            descripcionHtml,
+            botones
+        };
+    })
+    .filter((item): item is MembresiaResuelta => item !== null);
+
+// Una fila de hasta cuatro columnas: con más membresías se reparten en varias
+// filas. Las clases de la rejilla son literales para que Tailwind las vea.
+const MAX_COLUMNAS = 4;
+const columnas = Math.min(Math.max(items.length, 1), MAX_COLUMNAS);
+
+const CLASES_REJILLA: Record<number, string> = {
+    1: 'lg:grid-cols-1',
+    2: 'lg:grid-cols-2',
+    3: 'lg:grid-cols-3',
+    4: 'lg:grid-cols-4'
+};
+
+const filas = Math.ceil(items.length / columnas);
+
+const clasesItem = (indice: number): string[] => {
+    const fila = Math.floor(indice / columnas);
+    const columna = indice % columnas;
+    const esUltimaFila = fila === filas - 1;
+    const esUltimaColumna = columna === columnas - 1 || indice === items.length - 1;
+
+    return [
+        'flex min-w-0 flex-col',
+        // Móvil: una regla horizontal entre una membresía y la siguiente.
+        indice > 0 ? 'border-t border-(--neutral-background-strong)/10! pt-8' : '',
+        indice < items.length - 1 ? 'pb-8' : '',
+        // Escritorio: reglas verticales entre columnas y, si hay varias filas,
+        // una horizontal encima de cada fila menos la primera.
+        fila === 0 ? 'lg:border-t-0 lg:pt-0' : 'lg:border-t lg:border-(--neutral-background-strong)/10! lg:pt-8',
+        esUltimaFila ? 'lg:pb-0' : 'lg:pb-8',
+        columna === 0 ? 'lg:pl-0' : 'lg:border-l lg:border-(--neutral-background-strong)/10! lg:pl-8',
+        esUltimaColumna ? 'lg:pr-0' : 'lg:pr-8'
+    ];
+};
+
+const fondo = typeof color_fondo_override === 'string' ? color_fondo_override.trim() : '';
+---
+
+{items.length > 0 && (
+    <section
+        class="w-full overflow-hidden bg-(--neutral-text-inverted)! py-12 lg:py-14"
+        style={fondo ? `background-color: ${fondo}` : undefined}
+    >
+        <div class="mx-auto w-full max-w-7xl px-6 sm:px-8">
+            {/* 1136px es el ancho útil de la rejilla en el diseño a 1440px. */}
+            <ul
+                class:list={[
+                    'mx-auto grid w-full max-w-[1136px] grid-cols-1',
+                    CLASES_REJILLA[columnas]
+                ]}
+            >
+                {items.map((item, indice) => {
+                    const NombreTag = item.nombreTag;
+                    return (
+                        <li class:list={clasesItem(indice)}>
+                            {item.nombre && (
+                                <NombreTag class="font-(family-name:--font-shields-sans-semibold-condensed)! text-[28px] leading-[1.05] font-semibold uppercase break-words text-(--neutral-background-strong)!">
+                                    {item.nombre}
+                                </NombreTag>
+                            )}
+
+                            {item.precio && (
+                                <p class="mt-2 font-(family-name:--font-shields-sans-semibold-condensed)! text-[62px] leading-[0.95] font-semibold break-words text-(--brand-interactive-base)! lg:text-[84px]">
+                                    {item.precio}
+                                </p>
+                            )}
+
+                            {item.descripcionHtml && (
+                                <div
+                                    class="membresias-texto mt-2 font-(family-name:--font-shields-sans-regular)! text-[17px] leading-[1.5] break-words text-(--neutral-background-strong)!"
+                                    set:html={item.descripcionHtml}
+                                />
+                            )}
+
+                            {item.botones.length > 0 && (
+                                <div class="mt-auto flex flex-wrap items-center gap-4 pt-6">
+                                    {item.botones.map((boton) => (
+                                        <a
+                                            id={boton.is_dynamic ? boton.id_boton : ''}
+                                            data-producto_id={boton.is_dynamic ? boton.data_producto_id : ''}
+                                            data-vendedor_id={boton.is_dynamic ? boton.data_vendedor_id : ''}
+                                            href={formatUrl(boton.url)}
+                                            class:list={[
+                                                'inline-flex min-h-[54px] items-center justify-center rounded-full bg-(--brand-interactive-base)! px-7 py-3 text-center font-(family-name:--font-shields-sans-bold)! text-[16px] font-bold uppercase tracking-wide text-(--neutral-text-inverted)! no-underline! transition-colors hover:bg-(--surface-brand-secondary)!',
+                                                { dynamic_btn: boton.is_dynamic }
+                                            ]}
+                                            set:html={boton.texto}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    </section>
+)}
+
+<style>
+    .membresias-texto :global(p) {
+        margin: 0;
+    }
+
+    .membresias-texto :global(p + p) {
+        margin-top: 0.5rem;
+    }
+
+    .membresias-texto :global(strong) {
+        font-family: var(--font-shields-sans-bold), sans-serif;
+        font-weight: 700;
+    }
+
+    .membresias-texto :global(a) {
+        color: inherit;
+        text-decoration: underline;
+    }
+</style>

@@ -17,6 +17,7 @@ import HighlightCards from "../components/topgolf/HighlightCards.astro";
 import PromoBeneficios from "../components/topgolf/PromoBeneficios.astro";
 import HorarioPrecios from "../components/topgolf/HorarioPrecios.astro";
 import EjemploCostos from "../components/topgolf/EjemploCostos.astro";
+import Membresias from "../components/topgolf/Membresias.astro";
 
 // ---------------------------------------------------------------------------
 // Paleta de respaldo (cuando el CMS no responde o no trae el campo).
@@ -330,6 +331,61 @@ const ejemploCostos = {
     color_fondo_override: ""
 };
 
+// Copy exacto del diseño "Membresías": tres membresías, la primera con precio y
+// sin botón, las otras dos con su botón "CONOCE MÁS".
+const botonMembresia = (id: number) => ({
+    id,
+    texto: "CONOCE MÁS",
+    url: "#",
+    tipo: "version_3",
+    is_dynamic: false,
+    id_boton: "",
+    data_producto_id: "",
+    data_vendedor_id: ""
+});
+
+const parrafo = (texto: string) => [
+    {
+        type: "paragraph",
+        children: [{ type: "text", text: texto }]
+    }
+];
+
+const membresias = {
+    membresias: [
+        {
+            id: 1,
+            nombre: "LIFETIME",
+            nombreHtmlTag: "h3",
+            precio: "$119",
+            descripcion: parrafo("Pago único por persona en tu primera visita."),
+            Boton: null
+        },
+        {
+            id: 2,
+            nombre: "PLATINUM",
+            nombreHtmlTag: "h3",
+            precio: "",
+            descripcion: parrafo(
+                "Horas ilimitadas de juego y descuentos en alimentos y bebidas. Para quien viene varias veces por semana. Cupo limitado cada año."
+            ),
+            Boton: botonMembresia(2)
+        },
+        {
+            id: 3,
+            nombre: "CORPORATIVA",
+            nombreHtmlTag: "h3",
+            precio: "",
+            descripcion: parrafo(
+                "Beneficios VIP para varios colaboradores, desde juego gratis hasta acceso prioritario, con una o más tarjetas."
+            ),
+            Boton: botonMembresia(3)
+        }
+    ],
+    // Vacío a propósito: sin override el componente usa el fondo de marca.
+    color_fondo_override: ""
+};
+
 // ---------------------------------------------------------------------------
 // Catálogo: un componente nuevo = una entrada más aquí.
 //   titulo     → encabezado del preview
@@ -361,6 +417,12 @@ const entradas = [
         uid: "precios-topgolf.ejemplo-costos",
         Componente: EjemploCostos,
         datos: ejemploCostos
+    },
+    {
+        titulo: "Membresías",
+        uid: "membresias-topgolf.membresias",
+        Componente: Membresias,
+        datos: membresias
     }
 ];
 
