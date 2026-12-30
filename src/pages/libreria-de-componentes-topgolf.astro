@@ -16,6 +16,7 @@ import { getSiteSetup } from "../lib/strapi.js";
 import HighlightCards from "../components/topgolf/HighlightCards.astro";
 import PromoBeneficios from "../components/topgolf/PromoBeneficios.astro";
 import HorarioPrecios from "../components/topgolf/HorarioPrecios.astro";
+import EjemploCostos from "../components/topgolf/EjemploCostos.astro";
 
 // ---------------------------------------------------------------------------
 // Paleta de respaldo (cuando el CMS no responde o no trae el campo).
@@ -270,6 +271,65 @@ const horarioPrecios = {
     color_fondo_override: ""
 };
 
+// Copy exacto del diseño "Ejemplo de costos": título, descripción, los tres
+// escenarios con su cálculo, la tarjeta ALL IN y la tarjeta "Antes de venir".
+const ejemploCostos = {
+    titulo: "¿CUÁNTO PAGA MI GRUPO?",
+    tituloHtmlTag: "h2",
+    descripcion: [
+        {
+            type: "paragraph",
+            children: [
+                {
+                    type: "text",
+                    text: "Multiplica el precio del bloque por las personas y las horas. Cada quien puede pagar lo suyo."
+                }
+            ]
+        }
+    ],
+    ejemplos: [
+        { id: 1, escenario: "Martes 2 pm · 2 personas · 1 hora", calculo: "2 × $199 = $398" },
+        { id: 2, escenario: "Domingo 4 pm · 4 personas · 1 hora", calculo: "4 × $249 = $996" },
+        { id: 3, escenario: "Viernes 8 pm · 4 personas · 1 hora", calculo: "4 × $299 = $1,196" }
+    ],
+    titulo_destacado: "ALL IN $499",
+    texto_destacado: [
+        {
+            type: "paragraph",
+            children: [
+                {
+                    type: "text",
+                    text: "Juego, comida y bebida en un solo precio por persona. Exclusivo al reservar en línea."
+                }
+            ]
+        }
+    ],
+    Boton: {
+        id: 1,
+        texto: "CONOCE EL ALL IN",
+        url: "#",
+        tipo: "version_4",
+        is_dynamic: false,
+        id_boton: "",
+        data_producto_id: "",
+        data_vendedor_id: ""
+    },
+    titulo_aviso: "Antes de venir",
+    texto_aviso: [
+        {
+            type: "paragraph",
+            children: [
+                {
+                    type: "text",
+                    text: "Si es tu primera visita, la membresía Lifetime cuesta $119 por persona y se paga una sola vez. Cada bahía recibe hasta 6 personas."
+                }
+            ]
+        }
+    ],
+    // Vacío a propósito: sin override el componente usa el fondo de marca.
+    color_fondo_override: ""
+};
+
 // ---------------------------------------------------------------------------
 // Catálogo: un componente nuevo = una entrada más aquí.
 //   titulo     → encabezado del preview
@@ -295,6 +355,12 @@ const entradas = [
         uid: "precios-topgolf.horario-precios",
         Componente: HorarioPrecios,
         datos: horarioPrecios
+    },
+    {
+        titulo: "Ejemplo de costos",
+        uid: "precios-topgolf.ejemplo-costos",
+        Componente: EjemploCostos,
+        datos: ejemploCostos
     }
 ];
 

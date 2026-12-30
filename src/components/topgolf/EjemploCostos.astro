@@ -1,0 +1,241 @@
+---
+// src/components/topgolf/EjemploCostos.astro
+// Sección "Ejemplo de costos": a la izquierda el título, la descripción y la
+// lista de escenarios con su cálculo; a la derecha dos tarjetas, la destacada
+// (con su botón) y el aviso.
+//
+// En escritorio la lista y las tarjetas van en dos columnas y cada escenario
+// comparte línea con su cálculo; en móvil es una sola columna y el cálculo cae
+// debajo del escenario.
+//
+// Todos los campos son opcionales: lo que llega vacío, nulo o con un rich text
+// sin texto no se renderiza, ninguna tarjeta vacía ocupa espacio y el título
+// cae en h2 cuando la etiqueta pedida no está en la lista permitida.
+
+import { stringifyRichText, formatUrl } from '../../lib/strapi.js';
+import type { Boton } from './elements/Button.astro';
+
+export interface EjemploCosto {
+    id?: number;
+    escenario?: string | null;
+    calculo?: string | null;
+}
+
+export interface Props {
+    titulo?: string | null;
+    tituloHtmlTag?: string | null;
+    descripcion?: unknown;
+    ejemplos?: EjemploCosto[] | null;
+    titulo_destacado?: string | null;
+    texto_destacado?: unknown;
+    Boton?: Boton | Boton[] | null;
+    titulo_aviso?: string | null;
+    texto_aviso?: unknown;
+    color_fondo_override?: string | null;
+}
+
+const {
+    titulo,
+    tituloHtmlTag,
+    descripcion,
+    ejemplos,
+    titulo_destacado,
+    texto_destacado,
+    Boton,
+    titulo_aviso,
+    texto_aviso,
+    color_fondo_override
+} = Astro.props;
+
+// Etiquetas permitidas para el título; cualquier otro valor cae en h2.
+const TAGS_PERMITIDOS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'p'];
+const tagSolicitado = typeof tituloHtmlTag === 'string' ? tituloHtmlTag : '';
+const TituloTag = TAGS_PERMITIDOS.includes(tagSolicitado) ? tagSolicitado : 'h2';
+
+const texto = (valor: unknown): string =>
+    typeof valor === 'string' ? valor.trim() : '';
+
+// El rich text puede llegar a medio llenar: si un bloque no trae children,
+// stringifyRichText lanza y el componente entero se cae.
+const htmlSeguro = (valor: unknown): string => {
+    try {
+        return stringifyRichText(valor as never) || '';
+    } catch (error) {
+        console.warn(
+            `[EjemploCostos] rich text inválido, se omite: ${
+                error instanceof Error ? error.message : String(error)
+            }`
+        );
+        return '';
+    }
+};
+
+// Un rich text con párrafos vacíos devuelve <p><br/></p>: sin texto visible no
+// cuenta como contenido y no se renderiza.
+const tieneContenido = (html: string): boolean =>
+    /<img\b/i.test(html) ||
+    html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim() !== '';
+
+const richText = (valor: unknown): string => {
+    const html = htmlSeguro(valor);
+    return tieneContenido(html) ? html : '';
+};
+
+const tituloVisible = texto(titulo);
+const descripcionHtml = richText(descripcion);
+
+const filas: EjemploCosto[] = (Array.isArray(ejemplos) ? ejemplos : []).filter(
+    (fila) => fila && (texto(fila.escenario) !== '' || texto(fila.calculo) !== '')
+);
+
+const tituloDestacado = texto(titulo_destacado);
+const textoDestacadoHtml = richText(texto_destacado);
+
+const botones: Boton[] = (Array.isArray(Boton) ? Boton : Boton ? [Boton] : []).filter(
+    (boton) => boton && texto(boton.texto) !== ''
+);
+
+const tituloAviso = texto(titulo_aviso);
+const textoAvisoHtml = richText(texto_aviso);
+
+const fondo = typeof color_fondo_override === 'string' ? color_fondo_override.trim() : '';
+
+const hayColumnaIzquierda = tituloVisible !== '' || descripcionHtml !== '' || filas.length > 0;
+const hayTarjetaDestacada =
+    tituloDestacado !== '' || textoDestacadoHtml !== '' || botones.length > 0;
+const hayTarjetaAviso = tituloAviso !== '' || textoAvisoHtml !== '';
+const hayColumnaDerecha = hayTarjetaDestacada || hayTarjetaAviso;
+const dosColumnas = hayColumnaIzquierda && hayColumnaDerecha;
+const hayContenido = hayColumnaIzquierda || hayColumnaDerecha;
+---
+
+{hayContenido && (
+    <section
+        class="w-full overflow-hidden bg-(--neutral-background-subtle)! py-12 lg:py-20"
+        style={fondo ? `background-color: ${fondo}` : undefined}
+    >
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-8">
+            <div
+                class:list={[
+                    'grid grid-cols-1 gap-12 lg:items-start',
+                    dosColumnas && 'lg:grid-cols-[minmax(0,1fr)_452px] lg:gap-x-24'
+                ]}
+            >
+                {hayColumnaIzquierda && (
+                    <div>
+                        {tituloVisible && (
+                            <TituloTag class="font-(family-name:--font-shields-sans-semibold-condensed)! text-[34px] leading-[0.95] font-semibold uppercase break-words text-(--brand-interactive-base)! sm:text-[48px] lg:text-[60px]">
+                                {tituloVisible}
+                            </TituloTag>
+                        )}
+
+                        {descripcionHtml && (
+                            <div
+                                class="ejemplo-costos-texto mt-5 font-(family-name:--font-shields-sans-regular)! text-[18px] leading-[1.55] text-(--neutral-background-strong)/85! lg:text-[20px]"
+                                set:html={descripcionHtml}
+                            />
+                        )}
+
+                        {filas.length > 0 && (
+                            <ul class="mt-8 border-t border-(--neutral-background-strong)/10!">
+                                {filas.map((fila) => (
+                                    <li class="flex flex-col gap-1 border-b border-(--neutral-background-strong)/10! py-4 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8">
+                                        {texto(fila.escenario) && (
+                                            <span class="font-(family-name:--font-shields-sans-regular)! text-[16px] leading-[1.5] break-words text-(--neutral-background-strong)/70! lg:text-[17px]">
+                                                {fila.escenario}
+                                            </span>
+                                        )}
+                                        {texto(fila.calculo) && (
+                                            <span class="font-(family-name:--font-shields-sans-bold)! text-[16px] leading-[1.5] font-bold break-words text-(--neutral-background-strong)! lg:text-[17px] lg:text-right">
+                                                {fila.calculo}
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )}
+
+                {hayColumnaDerecha && (
+                    <div class="flex flex-col gap-4">
+                        {hayTarjetaDestacada && (
+                            <div class="rounded-xl bg-(--accent-feedback-strong)! p-6 lg:p-8">
+                                {tituloDestacado && (
+                                    <p class="font-(family-name:--font-shields-sans-semibold-condensed)! text-[34px] leading-[0.95] font-semibold uppercase break-words text-(--surface-brand-primary)! lg:text-[52px]">
+                                        {tituloDestacado}
+                                    </p>
+                                )}
+
+                                {textoDestacadoHtml && (
+                                    <div
+                                        class="ejemplo-costos-texto mt-4 font-(family-name:--font-shields-sans-regular)! text-[16px] leading-[1.55] text-(--surface-brand-primary)! lg:text-[17px]"
+                                        set:html={textoDestacadoHtml}
+                                    />
+                                )}
+
+                                {botones.length > 0 && (
+                                    <div class="mt-5 flex flex-wrap items-center gap-4">
+                                        {botones.map((boton) => (
+                                            <a
+                                                id={boton.is_dynamic ? boton.id_boton : ''}
+                                                data-producto_id={boton.is_dynamic ? boton.data_producto_id : ''}
+                                                data-vendedor_id={boton.is_dynamic ? boton.data_vendedor_id : ''}
+                                                href={formatUrl(boton.url)}
+                                                class:list={[
+                                                    'inline-flex min-h-[48px] items-center justify-center rounded-full bg-(--surface-brand-primary)! px-6 py-3 text-center font-(family-name:--font-shields-sans-bold)! text-[16px] font-bold uppercase tracking-wide text-(--neutral-text-inverted)! no-underline! transition-transform hover:scale-105 lg:text-[17px]',
+                                                    { dynamic_btn: boton.is_dynamic }
+                                                ]}
+                                                set:html={boton.texto}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {hayTarjetaAviso && (
+                            <div class="rounded-xl bg-(--neutral-text-inverted)! p-6 lg:p-8">
+                                {tituloAviso && (
+                                    <p class="font-(family-name:--font-shields-sans-bold)! text-[16px] font-bold break-words text-(--neutral-background-strong)! lg:text-[17px]">
+                                        {tituloAviso}
+                                    </p>
+                                )}
+
+                                {textoAvisoHtml && (
+                                    <div
+                                        class="ejemplo-costos-texto mt-4 font-(family-name:--font-shields-sans-regular)! text-[16px] leading-[1.5] text-(--neutral-background-strong)/80! lg:text-[17px]"
+                                        set:html={textoAvisoHtml}
+                                    />
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </div>
+    </section>
+)}
+
+<style>
+    .ejemplo-costos-texto :global(p) {
+        margin: 0;
+    }
+
+    .ejemplo-costos-texto :global(p + p) {
+        margin-top: 0.5rem;
+    }
+
+    .ejemplo-costos-texto :global(strong) {
+        font-family: var(--font-shields-sans-bold), sans-serif;
+        font-weight: 700;
+    }
+
+    .ejemplo-costos-texto :global(a) {
+        color: inherit;
+        text-decoration: underline;
+    }
+</style>
