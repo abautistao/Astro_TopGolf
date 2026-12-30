@@ -14,7 +14,6 @@ export const prerender = true;
 // ==========================================================================================
 export async function getStaticPaths() {
   const pages = await getAllBlogs();
-  console.log("Datos recibidos para getStaticPaths:", pages);
   if (!pages) {
     return [];
   }
@@ -41,7 +40,6 @@ if (!pagina) {
 
 const { titulo, extract, image, image_mobile, ContenidoPagina,SEO } = pagina;
 
-console.log(pagina)
 
 const imageUrl = (image
     ? getStrapiUrl(image)
@@ -57,9 +55,6 @@ const imageUrlMobile = (image_mobile
 
 const imageAltMobile =
     image_mobile?.alternativeText || titulo;
-
-
-console.log(ContenidoPagina)
 ---
 
 <Layout seo={SEO}>

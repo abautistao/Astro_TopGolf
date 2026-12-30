@@ -1,0 +1,108 @@
+---
+import { Image } from "astro:assets";
+import { getStrapiUrl } from '../../lib/strapi.js';
+export interface MarqueeImage {
+  id: number;
+  url: string;
+  alternativeText: string | null;
+}
+
+interface Props {
+  background_color?: string;
+  title: string;
+  title_color: string;
+  imagenes: MarqueeImage[];
+  velocidad: string; // ej: '20s', '40s'
+  pausar_hover: boolean;
+  desvanecer_bordes: boolean;
+}
+
+const {
+  background_color,
+  title,
+  title_color,
+  imagenes = [],
+  velocidad = '25s',
+  pausar_hover = true,
+  desvanecer_bordes = true,
+} = Astro.props;
+---
+
+
+<section 
+    class="py-12 md:py-16 overflow-hidden"
+    style={background_color && `background-color: ${background_color}`}
+    >
+
+    <div class="container mx-auto px-4 lg:px-4">
+        {title && (
+            <h2 
+                class="text-3xl md:text-5xl text-(--brand-interactive-base) font-(family-name:--font-shields-sans-semibold-condensed) mb-10"
+                style={title_color ? `color: ${title_color}` : ""}
+            >
+                {title}
+            </h2>
+        )}
+
+        <div
+            class:list={[
+            'group relative flex w-full overflow-hidden',
+            desvanecer_bordes &&
+                'mask-[linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]',
+            ]}
+        >
+            <div
+            class:list={[
+                'marquee-track flex w-max shrink-0 items-center',
+                pausar_hover && 'group-hover:[animation-play-state:paused]',
+            ]}
+            style={`--velocidad: ${velocidad};`}
+            >
+            {/* Bloque 1 */}
+            {imagenes && imagenes.map((img) => (
+                <div class="shrink-0 pr-6">
+                <div class="overflow-hidden rounded-xl bg-transparent">
+                    <Image
+                    src={getStrapiUrl(img)}
+                    alt={img.alternativeText ?? ''}
+                    loading="lazy"
+                    inferSize={true}
+                    class="h-auto w-full object-cover transition-transform duration-300 hover:scale-105"
+                    />
+                </div>
+                </div>
+            ))}
+
+            {/* Bloque 2 (duplicado para el loop infinito) */}
+            {imagenes && imagenes.map((img) => (
+                <div aria-hidden="true" class="shrink-0 pr-6">
+                    <div class="overflow-hidden bg-transparent">
+                        <Image
+                        src={getStrapiUrl(img)}
+                        inferSize={true}
+                        alt=""
+                        loading="lazy"
+                        class="h-auto w-full object-cover transition-transform duration-300 hover:scale-105"
+                        />
+                    </div>
+                </div>
+            ))}
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+  .marquee-track {
+    animation: marquee var(--velocidad, 25s) linear infinite;
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0%);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+</style>

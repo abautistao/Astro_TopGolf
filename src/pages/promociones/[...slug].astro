@@ -13,7 +13,7 @@ export const prerender = true;
 // ==========================================================================================
 export async function getStaticPaths() {
   const pages = await getAllPromociones();
-  console.log("Datos recibidos para getStaticPaths:", pages);
+
   if (!pages) {
     return [];
   }

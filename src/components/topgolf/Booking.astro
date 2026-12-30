@@ -144,8 +144,7 @@ for (const [key, value] of Object.entries(rawParams)) {
 
                     $btnSelected.each((index,element) => {
                         $btnAddonId = $(element).data('id')
-                        console.log(element)
-                        console.log($btnAddonId)
+                        
                         $addonName = jQuery.trim($(element).closest('.addon-card-content').children('.addon-card-name').text())
 
                         $adults = parseInt(jQuery(element).closest('.addon-card-control').children('.addon-card-paxcontrols').children('.row').children('#addon-card-pax-0').children('input#add_' + $btnAddonId).val())
@@ -272,7 +271,6 @@ for (const [key, value] of Object.entries(rawParams)) {
                         "price": $finalPrice
                     };
                     
-                    console.log(itemGA4)
                         window.dataLayer = window.dataLayer || [];
                         window.dataLayer.push({
                             'event': 'view_item',

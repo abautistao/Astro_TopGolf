@@ -20,7 +20,6 @@ const logoUrlMobile = getStrapiUrl(headerData?.logo_mobile) || FALLBACK_LOGO;
 
 const links: any[] = headerData?.links || [];
 const promos: Promo[] = headerData?.Slider_promos || [];
-console.log(headerData)
 const buttons: Boton[] = (headerData.Botones2 && !Array.isArray(headerData.Botones2) ? [headerData.Botones2] : headerData.Botones2) || [
     {
         id: 1,
@@ -34,7 +33,7 @@ const buttons: Boton[] = (headerData.Botones2 && !Array.isArray(headerData.Boton
 const linksWithDropdowns = links.filter(link => link.tiene_dropdown && link.dropdown_items && link.dropdown_items.length > 0);
 ---
 <section id="slider-promos" class="splide bg-(--accent-highlight-secondary) min-h-8.5 text-sm md:text-base" aria-label="Splide Basic HTML Example">
-    <div class="container mx-auto px-0 md:px-4">
+    <div class="container mx-auto px-0 lg:px-4">
         <div class="splide__arrows splide__arrows--ltr">
             <button
                 class="splide__arrow splide__arrow--prev"
@@ -66,7 +65,7 @@ const linksWithDropdowns = links.filter(link => link.tiene_dropdown && link.drop
 </section>
 
 <header class="relative z-40 flex flex-col text-(--neutral-text-inverted) bg-(--surface-brand-secondary) shadow-md">
-    <div class="container mx-auto px-4 md:px-0">
+    <div class="container mx-auto px-4 lg:px-0">
         <div class="flex items-center justify-between w-full h-20  lg:h-20">
             <div class="flex items-center justify-between w-full lg:hidden">
                 <div class="flex items-center">
