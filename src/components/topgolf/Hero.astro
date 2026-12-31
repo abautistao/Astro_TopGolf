@@ -38,6 +38,7 @@ export interface Props {
     poster?: MediaStrapi | null;
     tarjeta_titulo?: string | null;
     tarjeta_nota?: string | null;
+    tarjeta_ayuda_prefijo?: string | null;
     tarjeta_ayuda_texto?: string | null;
     tarjeta_ayuda_url?: string | null;
     color_fondo_override?: string | null;
@@ -58,6 +59,7 @@ const {
     poster,
     tarjeta_titulo,
     tarjeta_nota,
+    tarjeta_ayuda_prefijo,
     tarjeta_ayuda_texto,
     tarjeta_ayuda_url,
     color_fondo_override
@@ -204,23 +206,30 @@ const CLASES_BOTON_PRINCIPAL: Record<string, string> = {
 const CLASES_BOTON_SECUNDARIO =
     'border-2 border-(--accent-highlight-secondary)! bg-transparent! text-(--accent-highlight-secondary)!';
 
-const clasesEnvoltorio = esDividido
-    ? hayMedia
-        ? 'grid grid-cols-1 lg:grid-cols-2'
-        : 'grid grid-cols-1'
-    : 'relative';
+// El texto de "dividido" usa el mismo contenedor que "reserva" y "texto"
+// (mx-auto max-w-7xl con el mismo padding), así que las tres variantes comparten
+// el mismo borde izquierdo. El panel de marca y el media siguen a sangre: el
+// fondo de la sección llega al borde izquierdo y, en escritorio, el media va
+// absoluto sobre la mitad derecha.
+const clasesEnvoltorio = esDividido && hayMedia ? 'relative grid grid-cols-1 lg:block' : 'relative';
 
 const clasesMedia = esDividido
-    ? 'relative order-2 min-h-[220px] lg:min-h-[420px]'
+    ? 'relative order-2 min-h-[220px] lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:min-h-[420px]'
     : 'absolute inset-0 z-0';
 
 const clasesContenido = esDividido
-    ? 'order-1 flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-12 lg:py-20 xl:px-24'
+    ? hayMedia
+        ? 'relative z-10 order-1 mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 lg:flex lg:min-h-[420px] lg:items-center lg:py-20'
+        : 'relative z-10 order-1 mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 lg:py-20'
     : 'relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 lg:py-20';
 
+// La columna de texto ocupa la mitad del contenedor centrado, que termina
+// justo en el centro del viewport: nunca pisa el media de la mitad derecha.
 const clasesRejilla = esReserva
     ? 'grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center lg:gap-x-12'
-    : 'w-full';
+    : esDividido && hayMedia
+      ? 'w-full lg:w-1/2 lg:pr-8'
+      : 'w-full';
 
 const hayContenido =
     etiquetaVisible !== '' ||
@@ -344,6 +353,7 @@ const hayContenido =
                             <HeroReserva
                                 tarjeta_titulo={tarjeta_titulo}
                                 tarjeta_nota={tarjeta_nota}
+                                tarjeta_ayuda_prefijo={tarjeta_ayuda_prefijo}
                                 tarjeta_ayuda_texto={tarjeta_ayuda_texto}
                                 tarjeta_ayuda_url={tarjeta_ayuda_url}
                             />

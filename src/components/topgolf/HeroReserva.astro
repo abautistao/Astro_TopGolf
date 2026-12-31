@@ -12,8 +12,8 @@
 //
 // Los precios, los captions de las pestañas y los horarios salen únicamente de
 // src/lib/reserva-precios-mock.ts. De Strapi sólo llegan el título, la nota
-// bajo las pestañas y el texto y la URL del enlace de ayuda; cualquiera puede
-// venir vacío.
+// bajo las pestañas y la línea de ayuda (prefijo en texto plano + texto y URL
+// del enlace); cualquiera puede venir vacío.
 
 import { formatUrl } from '../../lib/strapi.js';
 import {
@@ -39,17 +39,25 @@ import {
 export interface Props {
     tarjeta_titulo?: string | null;
     tarjeta_nota?: string | null;
+    tarjeta_ayuda_prefijo?: string | null;
     tarjeta_ayuda_texto?: string | null;
     tarjeta_ayuda_url?: string | null;
 }
 
-const { tarjeta_titulo, tarjeta_nota, tarjeta_ayuda_texto, tarjeta_ayuda_url } = Astro.props;
+const {
+    tarjeta_titulo,
+    tarjeta_nota,
+    tarjeta_ayuda_prefijo,
+    tarjeta_ayuda_texto,
+    tarjeta_ayuda_url
+} = Astro.props;
 
 const texto = (valor: unknown): string =>
     typeof valor === 'string' ? valor.trim() : '';
 
 const tituloVisible = texto(tarjeta_titulo);
 const notaVisible = texto(tarjeta_nota);
+const ayudaPrefijo = texto(tarjeta_ayuda_prefijo);
 const ayudaTexto = texto(tarjeta_ayuda_texto);
 const ayudaUrl = texto(tarjeta_ayuda_url);
 
@@ -261,18 +269,13 @@ const CLASES_PESTANA =
             Reservar
         </button>
 
-        {ayudaTexto && (
+        {(ayudaPrefijo || ayudaTexto) && (
             <p class="mt-3 font-(family-name:--font-shields-sans-regular)! text-[13px] leading-snug break-words text-(--neutral-background-strong)/70!">
-                {ayudaUrl ? (
-                    <a
-                        class="text-(--brand-interactive-base)! underline"
-                        href={formatUrl(ayudaUrl)}
-                    >
-                        {ayudaTexto}
-                    </a>
+                {ayudaPrefijo && <span>{ayudaPrefijo}</span>}{ayudaPrefijo && ayudaTexto && ' '}{ayudaTexto && (ayudaUrl ? (
+                    <a class="text-(--brand-interactive-base)! underline" href={formatUrl(ayudaUrl)}>{ayudaTexto}</a>
                 ) : (
                     <span>{ayudaTexto}</span>
-                )}
+                ))}
             </p>
         )}
     </form>
