@@ -1,8 +1,8 @@
 ---
 // src/components/topgolf/Hero.astro
 // Hero de TopGolf con tres variantes:
-//   · reserva  → media a sangre con degradado de marca y columna derecha lista
-//                para la tarjeta de reserva (la tarjeta se monta en el hueco).
+//   · reserva  → media a sangre con degradado de marca y, a la derecha, la
+//                tarjeta de reserva (HeroReserva.astro).
 //   · dividido → panel de texto a la izquierda y media a la derecha; en móvil
 //                el media cae debajo del texto.
 //   · texto    → sólo el panel de texto, sin media.
@@ -13,6 +13,7 @@
 
 import { stringifyRichText, formatUrl, getStrapiUrl } from '../../lib/strapi.js';
 import type { Boton } from './elements/Button.astro';
+import HeroReserva from './HeroReserva.astro';
 
 export interface MediaStrapi {
     id?: number;
@@ -35,6 +36,10 @@ export interface Props {
     nota_boton?: string | null;
     media?: MediaStrapi | null;
     poster?: MediaStrapi | null;
+    tarjeta_titulo?: string | null;
+    tarjeta_nota?: string | null;
+    tarjeta_ayuda_texto?: string | null;
+    tarjeta_ayuda_url?: string | null;
     color_fondo_override?: string | null;
 }
 
@@ -51,6 +56,10 @@ const {
     nota_boton,
     media,
     poster,
+    tarjeta_titulo,
+    tarjeta_nota,
+    tarjeta_ayuda_texto,
+    tarjeta_ayuda_url,
     color_fondo_override
 } = Astro.props;
 
@@ -221,7 +230,7 @@ const hayContenido =
     botones.length > 0 ||
     notaBoton !== '' ||
     hayMedia ||
-    Astro.slots.has('tarjeta');
+    esReserva;
 ---
 
 {hayContenido && (
@@ -329,11 +338,15 @@ const hayContenido =
                     </div>
 
                     {esReserva && (
-                        /* Columna de la tarjeta de reserva: el hueco queda siempre
-                           en la variante "reserva" para que la maquetación no
-                           cambie cuando la tarjeta se monte aquí. */
+                        /* Columna de la tarjeta de reserva: a la derecha en
+                           escritorio y debajo del texto en móvil. */
                         <div class="w-full">
-                            <slot name="tarjeta" />
+                            <HeroReserva
+                                tarjeta_titulo={tarjeta_titulo}
+                                tarjeta_nota={tarjeta_nota}
+                                tarjeta_ayuda_texto={tarjeta_ayuda_texto}
+                                tarjeta_ayuda_url={tarjeta_ayuda_url}
+                            />
                         </div>
                     )}
                 </div>

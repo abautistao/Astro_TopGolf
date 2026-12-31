@@ -426,7 +426,7 @@ const botonHero = (id: number, texto: string) => ({
     data_vendedor_id: ""
 });
 
-// Imagen 1: variante "reserva", media a sangre y hueco para la tarjeta.
+// Imagen 1: variante "reserva", media a sangre y tarjeta de reserva a la derecha.
 const heroReserva = {
     variante: "reserva",
     etiqueta: "PRECIO POR PERSONA",
@@ -442,6 +442,12 @@ const heroReserva = {
     Boton: null,
     color_boton_principal: null,
     nota_boton: null,
+    // Copy exacto de la tarjeta de la imagen 1. Los precios, los captions de
+    // las pestañas y los horarios salen de src/lib/reserva-precios-mock.ts.
+    tarjeta_titulo: "RESERVA TU BAHÍA",
+    tarjeta_nota: "Desde $199 por persona por hora, según día y bloque.",
+    tarjeta_ayuda_texto: "¿Dudas? Así se cobra",
+    tarjeta_ayuda_url: "#",
     // Vacío a propósito: sin override el componente usa el fondo de marca.
     color_fondo_override: ""
 };

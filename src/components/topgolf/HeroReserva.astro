@@ -1,0 +1,512 @@
+---
+// src/components/topgolf/HeroReserva.astro
+// Tarjeta de reserva del Hero (variante "reserva"): pestañas "Por hora" /
+// "All in", fecha, jugadores (de 1 a 6), hora de llegada, total y botón
+// "Reservar".
+//
+// El botón manda la fecha y los jugadores a /reservar/ con los mismos nombres
+// de parámetro y el mismo formato de fecha que elements/BookingBox.astro
+// (reservacion_fecha en YYYY-MM-DD y pax_min), más la hora elegida
+// (reservacion_hora; el plugin no la tiene confirmada). Como en BookingBox, la
+// URL de destino se construye sólo con los parámetros de la tarjeta.
+//
+// Los precios, los captions de las pestañas y los horarios salen únicamente de
+// src/lib/reserva-precios-mock.ts. De Strapi sólo llegan el título, la nota
+// bajo las pestañas y el texto y la URL del enlace de ayuda; cualquiera puede
+// venir vacío.
+
+import { formatUrl } from '../../lib/strapi.js';
+import {
+    JUGADORES_MAX,
+    JUGADORES_MIN,
+    MODO_ALL_IN,
+    MODO_POR_HORA,
+    SIN_HORARIOS,
+    calcularTotal,
+    captionAllIn,
+    captionPorHora,
+    etiquetaResumen,
+    fechaHoy,
+    formatearPrecio,
+    horariosDe,
+    obtenerPreciosReserva,
+    preciosVacios,
+    type ModoReserva,
+    type OpcionHorario,
+    type PreciosReserva
+} from '../../lib/reserva-precios-mock';
+
+export interface Props {
+    tarjeta_titulo?: string | null;
+    tarjeta_nota?: string | null;
+    tarjeta_ayuda_texto?: string | null;
+    tarjeta_ayuda_url?: string | null;
+}
+
+const { tarjeta_titulo, tarjeta_nota, tarjeta_ayuda_texto, tarjeta_ayuda_url } = Astro.props;
+
+const texto = (valor: unknown): string =>
+    typeof valor === 'string' ? valor.trim() : '';
+
+const tituloVisible = texto(tarjeta_titulo);
+const notaVisible = texto(tarjeta_nota);
+const ayudaTexto = texto(tarjeta_ayuda_texto);
+const ayudaUrl = texto(tarjeta_ayuda_url);
+
+// Cada instancia necesita identificadores propios: dos heroes en la misma
+// página no pueden compartir ids ni el nombre de los radios.
+const generarId = (): string => {
+    const aleatorio =
+        globalThis.crypto?.randomUUID?.() ??
+        `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    return `hero-reserva-${aleatorio.replace(/[^a-z0-9]/gi, '').slice(0, 10)}`;
+};
+
+const uid = generarId();
+
+const hoy = fechaHoy();
+const modoInicial: ModoReserva = MODO_POR_HORA;
+const jugadoresIniciales = 4;
+
+let datos: PreciosReserva;
+try {
+    datos = await obtenerPreciosReserva(hoy);
+} catch (error) {
+    console.warn(
+        `[HeroReserva] no se pudieron leer los precios, se muestra la tarjeta vacía: ${
+            error instanceof Error ? error.message : String(error)
+        }`
+    );
+    datos = preciosVacios(hoy);
+}
+
+const horariosIniciales = horariosDe(datos, modoInicial);
+const opcionInicial: OpcionHorario | null = horariosIniciales[0] ?? null;
+const totalInicial = calcularTotal(modoInicial, jugadoresIniciales, opcionInicial);
+const sinHorarios = horariosIniciales.length === 0;
+const captionPorHoraInicial = captionPorHora(datos.por_hora?.precio_desde ?? 0);
+const captionAllInInicial = captionAllIn(datos.all_in?.precio ?? 0);
+
+const CLASES_ETIQUETA_CAMPO =
+    'mb-1.5 block font-(family-name:--font-shields-sans-bold)! text-[12px] font-bold uppercase tracking-wide text-(--neutral-background-strong)!';
+
+const CLASES_CAMPO =
+    'h-11! w-full rounded-lg border border-(--neutral-background-strong)/20! bg-(--neutral-text-inverted)! px-3 font-(family-name:--font-shields-sans-regular)! text-[15px] text-(--neutral-background-strong)! focus:border-(--brand-interactive-base)! focus:outline-none';
+
+const CLASES_PESTANA =
+    'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-center text-(--neutral-background-strong)! transition-colors peer-checked:bg-(--brand-interactive-base)! peer-checked:text-(--neutral-text-inverted)! peer-focus-visible:ring-2 peer-focus-visible:ring-(--brand-interactive-base)! peer-focus-visible:ring-offset-1';
+---
+
+<div
+    class="hero-reserva w-full rounded-2xl bg-(--neutral-text-inverted)! p-5 shadow-xl sm:p-6"
+    data-hero-reserva
+    data-precios={JSON.stringify(datos)}
+>
+    {tituloVisible && (
+        <h2 class="font-(family-name:--font-shields-sans-bold)! text-[22px] leading-tight font-bold uppercase break-words text-(--brand-interactive-base)!">
+            {tituloVisible}
+        </h2>
+    )}
+
+    <fieldset class="mt-4 border-0! p-0!">
+        <legend class="sr-only!">Tipo de reserva</legend>
+
+        <div class="grid grid-cols-2 gap-1 rounded-xl bg-(--neutral-background-subtle)! p-1">
+            <label class="relative block cursor-pointer">
+                <input
+                    class="peer sr-only!"
+                    type="radio"
+                    name={`${uid}-modo`}
+                    value={MODO_POR_HORA}
+                    data-modo
+                    checked
+                />
+                <span class={CLASES_PESTANA}>
+                    <span class="font-(family-name:--font-shields-sans-bold)! text-[14px] leading-tight font-bold uppercase">
+                        Por hora
+                    </span>
+                    <span
+                        data-caption={MODO_POR_HORA}
+                        class="text-[11px] leading-tight opacity-90"
+                    >
+                        {captionPorHoraInicial}
+                    </span>
+                </span>
+            </label>
+
+            <label class="relative block cursor-pointer">
+                <input
+                    class="peer sr-only!"
+                    type="radio"
+                    name={`${uid}-modo`}
+                    value={MODO_ALL_IN}
+                    data-modo
+                />
+                <span class={CLASES_PESTANA}>
+                    <span class="font-(family-name:--font-shields-sans-bold)! text-[14px] leading-tight font-bold uppercase">
+                        All in
+                    </span>
+                    <span
+                        data-caption={MODO_ALL_IN}
+                        class="rounded-sm bg-(--accent-feedback-strong)! px-1.5 text-[11px] leading-tight font-bold text-(--neutral-background-strong)!"
+                    >
+                        {captionAllInInicial}
+                    </span>
+                </span>
+            </label>
+        </div>
+    </fieldset>
+
+    {notaVisible && (
+        <p class="mt-3 font-(family-name:--font-shields-sans-regular)! text-[13px] leading-snug break-words text-(--neutral-background-strong)/70!">
+            {notaVisible}
+        </p>
+    )}
+
+    <!-- Las pestañas quedan fuera del formulario a propósito: así el nombre de
+         los radios no viaja en la URL de /reservar/. -->
+    <form action="/reservar/" method="get">
+        <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="min-w-0">
+                <label class={CLASES_ETIQUETA_CAMPO} for={`${uid}-fecha`}>Fecha</label>
+                <input
+                    id={`${uid}-fecha`}
+                    class={CLASES_CAMPO}
+                    type="date"
+                    name="reservacion_fecha"
+                    min={hoy}
+                    value={hoy}
+                    data-campo="fecha"
+                />
+            </div>
+
+            <div class="min-w-0">
+                <label class={CLASES_ETIQUETA_CAMPO} for={`${uid}-pax`}>Jugadores</label>
+                <div class="flex h-11! w-full items-center justify-between rounded-lg border border-(--neutral-background-strong)/20! bg-(--neutral-text-inverted)! px-1">
+                    <button
+                        class="flex h-9! w-9! shrink-0 items-center justify-center rounded-md font-(family-name:--font-shields-sans-bold)! text-[20px] leading-none font-bold text-(--brand-interactive-base)! disabled:cursor-not-allowed disabled:opacity-35"
+                        type="button"
+                        data-accion="restar"
+                        aria-label="Quitar un jugador"
+                    >
+                        −
+                    </button>
+                    <input
+                        id={`${uid}-pax`}
+                        class="hero-reserva-pax min-w-0 grow bg-transparent! text-center font-(family-name:--font-shields-sans-bold)! text-[16px] font-bold text-(--neutral-background-strong)! focus:outline-none"
+                        type="number"
+                        name="pax_min"
+                        min={JUGADORES_MIN}
+                        max={JUGADORES_MAX}
+                        step="1"
+                        inputmode="numeric"
+                        value={jugadoresIniciales}
+                        data-campo="pax"
+                    />
+                    <button
+                        class="flex h-9! w-9! shrink-0 items-center justify-center rounded-md font-(family-name:--font-shields-sans-bold)! text-[20px] leading-none font-bold text-(--brand-interactive-base)! disabled:cursor-not-allowed disabled:opacity-35"
+                        type="button"
+                        data-accion="sumar"
+                        aria-label="Añadir un jugador"
+                    >
+                        +
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <label class={CLASES_ETIQUETA_CAMPO} for={`${uid}-hora`}>Hora de llegada</label>
+            <select
+                id={`${uid}-hora`}
+                class={CLASES_CAMPO}
+                name="reservacion_hora"
+                data-campo="hora"
+                disabled={sinHorarios}
+            >
+                {horariosIniciales.map((opcion) => (
+                    <option value={opcion.id} selected={opcion.id === opcionInicial?.id}>
+                        {opcion.etiqueta}
+                    </option>
+                ))}
+                {sinHorarios && <option value="" disabled selected>{SIN_HORARIOS}</option>}
+            </select>
+        </div>
+
+        <div class="mt-4 border-t border-(--neutral-background-strong)/15!"></div>
+
+        <div class="mt-4 flex items-baseline justify-between gap-3">
+            <span
+                data-resumen
+                class="font-(family-name:--font-shields-sans-regular)! text-[14px] leading-snug text-(--neutral-background-strong)/70!"
+            >
+                {opcionInicial ? etiquetaResumen(modoInicial, jugadoresIniciales) : 'Sin horarios para esta fecha'}
+            </span>
+            <span
+                data-total
+                aria-live="polite"
+                class="font-(family-name:--font-shields-sans-bold)! text-[26px] leading-none font-bold text-(--brand-interactive-base)!"
+            >
+                {totalInicial === null ? '—' : formatearPrecio(totalInicial)}
+            </span>
+        </div>
+
+        <button
+            class="mt-4 min-h-[48px] w-full cursor-pointer rounded-full bg-(--brand-interactive-base)! px-6 py-3 text-center font-(family-name:--font-shields-sans-bold)! text-[15px] font-bold uppercase tracking-wide text-(--neutral-text-inverted)! transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
+            type="submit"
+            data-accion="enviar"
+            disabled={sinHorarios}
+            aria-disabled={sinHorarios ? 'true' : 'false'}
+        >
+            Reservar
+        </button>
+
+        {ayudaTexto && (
+            <p class="mt-3 font-(family-name:--font-shields-sans-regular)! text-[13px] leading-snug break-words text-(--neutral-background-strong)/70!">
+                {ayudaUrl ? (
+                    <a
+                        class="text-(--brand-interactive-base)! underline"
+                        href={formatUrl(ayudaUrl)}
+                    >
+                        {ayudaTexto}
+                    </a>
+                ) : (
+                    <span>{ayudaTexto}</span>
+                )}
+            </p>
+        )}
+    </form>
+</div>
+
+<script>
+    import {
+        JUGADORES_MAX,
+        JUGADORES_MIN,
+        MODO_ALL_IN,
+        MODO_POR_HORA,
+        SIN_HORARIOS,
+        calcularTotal,
+        captionAllIn,
+        captionPorHora,
+        esFechaPasada,
+        etiquetaResumen,
+        fechaHoy,
+        formatearPrecio,
+        horariosDe,
+        obtenerPreciosReserva,
+        preciosVacios,
+        type ModoReserva,
+        type OpcionHorario,
+        type PreciosReserva
+    } from '../../lib/reserva-precios-mock';
+
+    const limitarJugadores = (valor: number): number => {
+        if (!Number.isFinite(valor)) return JUGADORES_MIN;
+        return Math.min(JUGADORES_MAX, Math.max(JUGADORES_MIN, Math.round(valor)));
+    };
+
+    const leerDatos = (raiz: HTMLElement): PreciosReserva => {
+        try {
+            const crudo = raiz.dataset.precios;
+            if (!crudo) return preciosVacios('');
+            return JSON.parse(crudo) as PreciosReserva;
+        } catch (error) {
+            console.warn(
+                `[HeroReserva] datos de precios ilegibles: ${
+                    error instanceof Error ? error.message : String(error)
+                }`
+            );
+            return preciosVacios('');
+        }
+    };
+
+    const iniciarTarjeta = (raiz: HTMLElement): void => {
+        if (raiz.dataset.heroReservaLista === 'true') return;
+        raiz.dataset.heroReservaLista = 'true';
+
+        const formulario = raiz.querySelector('form');
+        const radios = Array.from(raiz.querySelectorAll<HTMLInputElement>('input[data-modo]'));
+        const campoFecha = formulario.querySelector<HTMLInputElement>('input[data-campo="fecha"]');
+        const campoPax = formulario.querySelector<HTMLInputElement>('input[data-campo="pax"]');
+        const campoHora = formulario.querySelector<HTMLSelectElement>('select[data-campo="hora"]');
+        const botonRestar = formulario.querySelector<HTMLButtonElement>('button[data-accion="restar"]');
+        const botonSumar = formulario.querySelector<HTMLButtonElement>('button[data-accion="sumar"]');
+        const botonEnviar = formulario.querySelector<HTMLButtonElement>('button[data-accion="enviar"]');
+        const resumen = formulario.querySelector<HTMLElement>('[data-resumen]');
+        const total = formulario.querySelector<HTMLElement>('[data-total]');
+        const captionHoraEl = formulario.querySelector<HTMLElement>('[data-caption="por_hora"]');
+        const captionAllInEl = formulario.querySelector<HTMLElement>('[data-caption="all_in"]');
+
+        if (!formulario || !campoFecha || !campoPax || !campoHora || !botonEnviar) return;
+
+        let datos = leerDatos(raiz);
+        let modo: ModoReserva =
+            radios.find((radio) => radio.checked)?.value === MODO_ALL_IN
+                ? MODO_ALL_IN
+                : MODO_POR_HORA;
+        let jugadores = limitarJugadores(Number(campoPax.value));
+
+        const opcionElegida = (horarios: OpcionHorario[]): OpcionHorario | null =>
+            horarios.find((opcion) => opcion.id === campoHora.value) ?? horarios[0] ?? null;
+
+        const pintar = (): void => {
+            const horarios = horariosDe(datos, modo);
+            const opcion = opcionElegida(horarios);
+            const firma = horarios.map((item) => `${item.id}:${item.precio}:${item.etiqueta}`).join('|');
+
+            if (campoHora.dataset.firma !== firma) {
+                const nodos = horarios.map((item) => {
+                    const nodo = document.createElement('option');
+                    nodo.value = item.id;
+                    nodo.textContent = item.etiqueta;
+                    return nodo;
+                });
+
+                if (nodos.length === 0) {
+                    const vacia = document.createElement('option');
+                    vacia.value = '';
+                    vacia.textContent = SIN_HORARIOS;
+                    vacia.disabled = true;
+                    nodos.push(vacia);
+                }
+
+                campoHora.replaceChildren(...nodos);
+                campoHora.dataset.firma = firma;
+            }
+
+            campoHora.value = opcion?.id ?? '';
+            campoHora.disabled = horarios.length === 0;
+
+            if (captionHoraEl) {
+                captionHoraEl.textContent = captionPorHora(datos.por_hora?.precio_desde ?? 0);
+            }
+            if (captionAllInEl) {
+                captionAllInEl.textContent = captionAllIn(datos.all_in?.precio ?? 0);
+            }
+
+            const valorTotal = calcularTotal(modo, jugadores, opcion);
+            if (resumen) {
+                resumen.textContent = opcion
+                    ? etiquetaResumen(modo, jugadores)
+                    : 'Sin horarios para esta fecha';
+            }
+            if (total) {
+                total.textContent = valorTotal === null ? '—' : formatearPrecio(valorTotal);
+            }
+
+            if (botonRestar) botonRestar.disabled = jugadores <= JUGADORES_MIN;
+            if (botonSumar) botonSumar.disabled = jugadores >= JUGADORES_MAX;
+
+            botonEnviar.disabled = !opcion;
+            botonEnviar.setAttribute('aria-disabled', opcion ? 'false' : 'true');
+        };
+
+        radios.forEach((radio) => {
+            radio.addEventListener('change', () => {
+                if (!radio.checked) return;
+                modo = radio.value === MODO_ALL_IN ? MODO_ALL_IN : MODO_POR_HORA;
+                pintar();
+            });
+        });
+
+        campoHora.addEventListener('change', () => {
+            pintar();
+        });
+
+        campoFecha.addEventListener('change', async () => {
+            const hoy = fechaHoy();
+            campoFecha.min = hoy;
+
+            let fecha = campoFecha.value;
+            if (!fecha || esFechaPasada(fecha, hoy)) {
+                fecha = hoy;
+                campoFecha.value = hoy;
+            }
+
+            try {
+                datos = await obtenerPreciosReserva(fecha);
+            } catch (error) {
+                console.warn(
+                    `[HeroReserva] no se pudieron leer los precios de ${fecha}: ${
+                        error instanceof Error ? error.message : String(error)
+                    }`
+                );
+                datos = preciosVacios(fecha);
+            }
+
+            pintar();
+        });
+
+        botonRestar?.addEventListener('click', () => {
+            jugadores = limitarJugadores(jugadores - 1);
+            campoPax.value = String(jugadores);
+            pintar();
+        });
+
+        botonSumar?.addEventListener('click', () => {
+            jugadores = limitarJugadores(jugadores + 1);
+            campoPax.value = String(jugadores);
+            pintar();
+        });
+
+        campoPax.addEventListener('input', () => {
+            const valor = Number(campoPax.value);
+            if (!Number.isFinite(valor) || valor < JUGADORES_MIN || valor > JUGADORES_MAX) return;
+            jugadores = Math.round(valor);
+            pintar();
+        });
+
+        campoPax.addEventListener('change', () => {
+            jugadores = limitarJugadores(Number(campoPax.value));
+            campoPax.value = String(jugadores);
+            pintar();
+        });
+
+        formulario.addEventListener('submit', (evento) => {
+            jugadores = limitarJugadores(Number(campoPax.value));
+            campoPax.value = String(jugadores);
+            pintar();
+
+            if (horariosDe(datos, modo).length === 0 || !campoHora.value) {
+                evento.preventDefault();
+            }
+        });
+
+        pintar();
+    };
+
+    const iniciarTarjetas = (): void => {
+        document
+            .querySelectorAll<HTMLElement>('[data-hero-reserva]')
+            .forEach((raiz) => iniciarTarjeta(raiz));
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarTarjetas);
+    } else {
+        iniciarTarjetas();
+    }
+
+    document.addEventListener('astro:page-load', iniciarTarjetas);
+</script>
+
+<style>
+    /* El selector de fecha y el de hora usan los controles nativos: el teclado
+       y el lector de pantalla funcionan sin código extra. */
+    .hero-reserva input[type='date'] {
+        color-scheme: light;
+    }
+
+    /* El número de jugadores se muestra sin las flechas nativas: las sustituyen
+       los botones de menos y más. */
+    .hero-reserva-pax::-webkit-outer-spin-button,
+    .hero-reserva-pax::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .hero-reserva-pax {
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+</style>
