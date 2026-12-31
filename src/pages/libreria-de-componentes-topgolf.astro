@@ -18,6 +18,7 @@ import PromoBeneficios from "../components/topgolf/PromoBeneficios.astro";
 import HorarioPrecios from "../components/topgolf/HorarioPrecios.astro";
 import EjemploCostos from "../components/topgolf/EjemploCostos.astro";
 import Membresias from "../components/topgolf/Membresias.astro";
+import Hero from "../components/topgolf/Hero.astro";
 
 // ---------------------------------------------------------------------------
 // Paleta de respaldo (cuando el CMS no responde o no trae el campo).
@@ -387,13 +388,184 @@ const membresias = {
 };
 
 // ---------------------------------------------------------------------------
+// Copy exacto de los seis diseños del Hero (uno por imagen de diseño).
+// El media de ejemplo es el mismo marcador punteado azul de los diseños, en un
+// data URI: el preview no depende de ningún archivo ni del CMS.
+// ---------------------------------------------------------------------------
+// El SVG va con los ángulos escapados (\u003c y \u003e): escritos crudos dentro
+// del frontmatter, la página deja de compilar en el servidor de desarrollo.
+const MARCADOR_HERO = `data:image/svg+xml;utf8,${encodeURIComponent(
+    [
+        '\u003csvg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"\u003e',
+        '\u003cdefs\u003e',
+        '\u003cpattern id="puntos" width="40" height="40" patternUnits="userSpaceOnUse"\u003e',
+        '\u003ccircle cx="6" cy="6" r="2" fill="#ffffff" fill-opacity="0.35" /\u003e',
+        '\u003c/pattern\u003e',
+        '\u003c/defs\u003e',
+        '\u003crect width="1600" height="900" fill="#0004FF" /\u003e',
+        '\u003crect width="1600" height="900" fill="url(#puntos)" /\u003e',
+        '\u003c/svg\u003e'
+    ].join('')
+)}`;
+
+const mediaHero = (alternativeText = "") => ({
+    id: 1,
+    url: MARCADOR_HERO,
+    mime: "image/svg+xml",
+    alternativeText
+});
+
+const botonHero = (id: number, texto: string) => ({
+    id,
+    texto,
+    url: "#",
+    tipo: "version_3",
+    is_dynamic: false,
+    id_boton: "",
+    data_producto_id: "",
+    data_vendedor_id: ""
+});
+
+// Imagen 1: variante "reserva", media a sangre y hueco para la tarjeta.
+const heroReserva = {
+    variante: "reserva",
+    etiqueta: "PRECIO POR PERSONA",
+    etiqueta_estilo: "amarilla",
+    titulo_linea_1: "VEN A JUGAR",
+    titulo_linea_2: "DESDE $199",
+    tituloHtmlTag: "h1",
+    descripcion: parrafo(
+        "Por persona, por hora. Ya no tienes que pagar la bahía completa ni juntar al grupo: cada quien paga lo suyo."
+    ),
+    media: mediaHero("Personas jugando en una bahía de TopGolf"),
+    poster: null,
+    Boton: null,
+    color_boton_principal: null,
+    nota_boton: null,
+    // Vacío a propósito: sin override el componente usa el fondo de marca.
+    color_fondo_override: ""
+};
+
+// Imagen 2: variante "dividido" sin botones y con el título en una sola línea.
+const heroDivididoPrecios = {
+    variante: "dividido",
+    etiqueta: "Precios 2027",
+    etiqueta_estilo: "cian",
+    titulo_linea_1: "PAGA SOLO LO TUYO",
+    titulo_linea_2: "",
+    tituloHtmlTag: "h2",
+    descripcion: parrafo(
+        "Desde $199 por persona por hora. El precio depende del día y del bloque en que empiezas a jugar. IVA incluido."
+    ),
+    media: mediaHero(),
+    poster: null,
+    Boton: null,
+    color_boton_principal: null,
+    nota_boton: null,
+    color_fondo_override: ""
+};
+
+// Imagen 3: etiqueta amarilla, botón verde y nota al lado del botón.
+const heroDivididoAllIn = {
+    variante: "dividido",
+    etiqueta: "EXCLUSIVO TOPGOLF.COM.MX · NO SE VENDE EN TAQUILLA",
+    etiqueta_estilo: "amarilla",
+    titulo_linea_1: "JUEGA",
+    titulo_linea_2: "SIN LÍMITE",
+    tituloHtmlTag: "h2",
+    descripcion: [
+        {
+            type: "paragraph",
+            children: [
+                {
+                    type: "text",
+                    text: "ALL IN: juego ilimitado toda tu visita, 2 bebidas y botana por "
+                },
+                { type: "text", text: "$499 por persona.", bold: true },
+                { type: "text", text: " Sin reloj, sin cuentas, sin pagar horas extra." }
+            ]
+        }
+    ],
+    media: mediaHero(),
+    poster: null,
+    Boton: botonHero(1, "RESERVA TU ALL IN"),
+    color_boton_principal: "verde",
+    nota_boton: "Solo al reservar en línea",
+    color_fondo_override: ""
+};
+
+// Imagen 4: etiqueta cian y botón principal blanco.
+const heroDivididoEventos = {
+    variante: "dividido",
+    etiqueta: "Eventos empresariales",
+    etiqueta_estilo: "cian",
+    titulo_linea_1: "EVENTOS QUE SÍ",
+    titulo_linea_2: "SE RECUERDAN",
+    tituloHtmlTag: "h2",
+    descripcion: parrafo(
+        "De 12 a 1,000 invitados. Salones privados, bahías, comida de chefs de primer nivel y 3 bares full-service. Nosotros lo organizamos; tú disfrutas."
+    ),
+    media: mediaHero(),
+    poster: null,
+    Boton: botonHero(1, "COTIZA TU EVENTO"),
+    color_boton_principal: "blanco",
+    nota_boton: "",
+    color_fondo_override: ""
+};
+
+// Imagen 5: dos botones; el segundo es siempre el contorno cian.
+const heroDivididoFiestas = {
+    variante: "dividido",
+    etiqueta: "Fiestas y eventos",
+    etiqueta_estilo: "cian",
+    titulo_linea_1: "ES MÁS DIVERTIDO",
+    titulo_linea_2: "EN TOPGOLF",
+    tituloHtmlTag: "h2",
+    descripcion: parrafo(
+        "Más de mil eventos: cumpleaños, baby showers, gender reveals, pedidas, graduaciones, sesiones de trabajo, conferencias y kick offs. Todos los días alguien celebra algo aquí."
+    ),
+    media: mediaHero(),
+    poster: null,
+    Boton: [botonHero(1, "VER PAQUETES"), botonHero(2, "SOLICITAR INFORMACIÓN")],
+    color_boton_principal: "blanco",
+    nota_boton: "",
+    color_fondo_override: ""
+};
+
+// Imagen 6: variante "texto", sin media.
+const heroTexto = {
+    variante: "texto",
+    etiqueta: "Topgolf Monterrey",
+    etiqueta_estilo: "cian",
+    titulo_linea_1: "RESERVA TU BAHÍA",
+    titulo_linea_2: "",
+    tituloHtmlTag: "h2",
+    descripcion: parrafo(
+        "Ves el precio por persona antes de pagar. Reservar en línea es la única forma de llevarte el ALL IN."
+    ),
+    media: null,
+    poster: null,
+    Boton: null,
+    color_boton_principal: null,
+    nota_boton: null,
+    color_fondo_override: ""
+};
+
+// ---------------------------------------------------------------------------
 // Catálogo: un componente nuevo = una entrada más aquí.
 //   titulo     → encabezado del preview
 //   uid        → UID de Strapi que se muestra arriba del preview
+//   id         → ancla del preview (opcional; por defecto sale del uid)
 //   Componente → import de Astro
 //   datos      → props dummy del componente
 // ---------------------------------------------------------------------------
-const entradas = [
+const entradas: {
+    titulo: string;
+    id?: string;
+    uid: string;
+    Componente: any;
+    datos: any;
+}[] = [
     {
         titulo: "Highlight cards",
         uid: "secciones.highlight-cards",
@@ -423,10 +595,53 @@ const entradas = [
         uid: "membresias-topgolf.membresias",
         Componente: Membresias,
         datos: membresias
+    },
+    {
+        titulo: "Hero · reserva",
+        id: "hero-reserva",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroReserva
+    },
+    {
+        titulo: "Hero · dividido (precios)",
+        id: "hero-dividido-precios",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroDivididoPrecios
+    },
+    {
+        titulo: "Hero · dividido (ALL IN)",
+        id: "hero-dividido-all-in",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroDivididoAllIn
+    },
+    {
+        titulo: "Hero · dividido (eventos)",
+        id: "hero-dividido-eventos",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroDivididoEventos
+    },
+    {
+        titulo: "Hero · dividido (fiestas)",
+        id: "hero-dividido-fiestas",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroDivididoFiestas
+    },
+    {
+        titulo: "Hero · texto",
+        id: "hero-texto",
+        uid: "hero-topgolf.hero",
+        Componente: Hero,
+        datos: heroTexto
     }
 ];
 
 const ancla = (uid: string) => uid.replace(/[^a-z0-9]+/gi, "-");
+const idEntrada = (entrada: { id?: string; uid: string }) => entrada.id ?? ancla(entrada.uid);
 ---
 
 <!doctype html>
@@ -456,13 +671,13 @@ const ancla = (uid: string) => uid.replace(/[^a-z0-9]+/gi, "-");
                 </p>
                 <nav class="indice" aria-label="Componentes">
                     {entradas.map((entrada) => (
-                        <a href={`#${ancla(entrada.uid)}`}>{entrada.titulo}</a>
+                        <a href={`#${idEntrada(entrada)}`}>{entrada.titulo}</a>
                     ))}
                 </nav>
             </header>
 
-            {entradas.map(({ titulo, uid, Componente, datos }) => (
-                <section id={ancla(uid)} class="bloque">
+            {entradas.map(({ titulo, uid, id, Componente, datos }) => (
+                <section id={id ?? ancla(uid)} class="bloque">
                     <header class="bloque-cabecera">
                         <h2 class="bloque-titulo">{titulo}</h2>
                         <code class="bloque-uid">{uid}</code>

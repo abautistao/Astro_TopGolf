@@ -1,0 +1,379 @@
+---
+// src/components/topgolf/Hero.astro
+// Hero de TopGolf con tres variantes:
+//   · reserva  → media a sangre con degradado de marca y columna derecha lista
+//                para la tarjeta de reserva (la tarjeta se monta en el hueco).
+//   · dividido → panel de texto a la izquierda y media a la derecha; en móvil
+//                el media cae debajo del texto.
+//   · texto    → sólo el panel de texto, sin media.
+//
+// Todos los campos son opcionales: lo que llega vacío, nulo o con un rich text
+// sin texto no se renderiza, el título cae en h1 cuando la etiqueta pedida no
+// está en la lista permitida y una variante desconocida cae en "reserva".
+
+import { stringifyRichText, formatUrl, getStrapiUrl } from '../../lib/strapi.js';
+import type { Boton } from './elements/Button.astro';
+
+export interface MediaStrapi {
+    id?: number;
+    url?: string | null;
+    mime?: string | null;
+    alternativeText?: string | null;
+    data?: { attributes?: MediaStrapi | null } | null;
+}
+
+export interface Props {
+    variante?: 'reserva' | 'dividido' | 'texto' | string | null;
+    etiqueta?: string | null;
+    etiqueta_estilo?: 'amarilla' | 'cian' | string | null;
+    titulo_linea_1?: string | null;
+    titulo_linea_2?: string | null;
+    tituloHtmlTag?: string | null;
+    descripcion?: unknown;
+    Boton?: Boton | Boton[] | null;
+    color_boton_principal?: 'verde' | 'blanco' | string | null;
+    nota_boton?: string | null;
+    media?: MediaStrapi | null;
+    poster?: MediaStrapi | null;
+    color_fondo_override?: string | null;
+}
+
+const {
+    variante,
+    etiqueta,
+    etiqueta_estilo,
+    titulo_linea_1,
+    titulo_linea_2,
+    tituloHtmlTag,
+    descripcion,
+    Boton,
+    color_boton_principal,
+    nota_boton,
+    media,
+    poster,
+    color_fondo_override
+} = Astro.props;
+
+// Etiquetas permitidas para el título; cualquier otro valor cae en h1, que es
+// el valor por defecto del campo en Strapi.
+const TAGS_PERMITIDOS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'p'];
+const VARIANTES = ['reserva', 'dividido', 'texto'];
+const ESTILOS_ETIQUETA = ['amarilla', 'cian'];
+const COLORES_BOTON = ['verde', 'blanco'];
+
+const texto = (valor: unknown): string =>
+    typeof valor === 'string' ? valor.trim() : '';
+
+// El rich text puede llegar a medio llenar: si un bloque no trae children,
+// stringifyRichText lanza y el componente entero se cae.
+const htmlSeguro = (valor: unknown): string => {
+    try {
+        return stringifyRichText(valor as never) || '';
+    } catch (error) {
+        console.warn(
+            `[Hero] rich text inválido, se omite: ${
+                error instanceof Error ? error.message : String(error)
+            }`
+        );
+        return '';
+    }
+};
+
+// Un rich text con párrafos vacíos devuelve <p><br/></p>: sin texto visible no
+// cuenta como contenido y no se renderiza.
+const tieneContenido = (html: string): boolean =>
+    /<img\b/i.test(html) ||
+    html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim() !== '';
+
+const richText = (valor: unknown): string => {
+    const html = htmlSeguro(valor);
+    return tieneContenido(html) ? html : '';
+};
+
+const varianteActiva = VARIANTES.includes(texto(variante)) ? texto(variante) : 'reserva';
+const esReserva = varianteActiva === 'reserva';
+const esDividido = varianteActiva === 'dividido';
+
+// El media llega como objeto de Strapi o envuelto en data/attributes.
+const resolverMedia = (valor: unknown): { url: string; mime: string; alt: string } => {
+    const crudo = valor as MediaStrapi | null | undefined;
+    if (!crudo || typeof crudo !== 'object') return { url: '', mime: '', alt: '' };
+
+    const atributos = (crudo.data?.attributes ?? crudo) as MediaStrapi;
+    const urlCruda = texto(atributos?.url);
+    if (urlCruda === '') return { url: '', mime: '', alt: '' };
+
+    // Una URL absoluta (o un data URI del preview) se usa tal cual; el resto
+    // se resuelve contra el Strapi, como en el resto de los componentes.
+    const esAbsoluta = /^(https?:)?\/\//i.test(urlCruda) || urlCruda.startsWith('data:');
+    const url = esAbsoluta ? urlCruda : (getStrapiUrl(crudo) ?? '');
+
+    return {
+        url,
+        mime: texto(atributos?.mime).toLowerCase(),
+        alt: texto(atributos?.alternativeText)
+    };
+};
+
+const mediaResuelta = resolverMedia(media);
+const posterResuelto = resolverMedia(poster);
+const hayMedia = mediaResuelta.url !== '';
+const urlPoster = posterResuelto.url;
+
+// El media es video cuando Strapi lo dice por su mime o, si el mime no viene,
+// por la extensión del archivo.
+const esVideo =
+    hayMedia &&
+    (mediaResuelta.mime.startsWith('video/') ||
+        /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(mediaResuelta.url));
+
+const tagSolicitado = texto(tituloHtmlTag);
+const TituloTag = TAGS_PERMITIDOS.includes(tagSolicitado) ? tagSolicitado : 'h1';
+
+const etiquetaVisible = texto(etiqueta);
+const estiloEtiqueta = ESTILOS_ETIQUETA.includes(texto(etiqueta_estilo))
+    ? texto(etiqueta_estilo)
+    : 'amarilla';
+const linea1 = texto(titulo_linea_1);
+const linea2 = texto(titulo_linea_2);
+const descripcionHtml = richText(descripcion);
+const notaBoton = texto(nota_boton);
+const colorPrincipal = COLORES_BOTON.includes(texto(color_boton_principal))
+    ? texto(color_boton_principal)
+    : 'verde';
+
+// El campo admite dos botones: el primero usa el color principal y el segundo
+// es siempre el contorno cian.
+const botones: Boton[] = (Array.isArray(Boton) ? Boton : Boton ? [Boton] : [])
+    .filter((boton) => boton && texto(boton.texto) !== '')
+    .slice(0, 2);
+
+const fondo = typeof color_fondo_override === 'string' ? color_fondo_override.trim() : '';
+
+// Clases literales (Tailwind las tiene que ver escritas) por variante.
+const CLASES_ETIQUETA: Record<string, string> = {
+    amarilla:
+        'inline-block max-w-[90%] -rotate-1 bg-(--accent-highlight-primary)! px-3 py-1.5 font-(family-name:--font-shields-sans-bold)! text-xs font-bold uppercase tracking-wide text-(--surface-brand-primary)! sm:max-w-full sm:text-sm',
+    cian: 'font-(family-name:--font-shields-sans-bold)! text-sm font-bold text-(--accent-highlight-secondary)! sm:text-base'
+};
+
+const CLASES_TITULO_BASE =
+    'font-(family-name:--font-shields-sans-semibold-condensed)! leading-[0.95] font-semibold uppercase break-words text-(--neutral-text-inverted)!';
+
+const CLASES_TITULO: Record<string, string> = {
+    reserva: 'text-[42px] sm:text-[60px] lg:text-[76px]',
+    dividido: 'text-[36px] sm:text-[46px] lg:text-[56px]',
+    texto: 'text-[36px] sm:text-[46px] lg:text-[56px]'
+};
+
+const CLASES_TEXTO_BASE =
+    'hero-topgolf-texto mt-5 font-(family-name:--font-shields-sans-regular)! text-[16px] leading-[1.5] text-(--neutral-text-inverted)/85! sm:text-[17px] lg:text-[18px]';
+
+const CLASES_TEXTO: Record<string, string> = {
+    reserva: 'max-w-[560px]',
+    dividido: 'max-w-[620px]',
+    texto: 'max-w-[620px]'
+};
+
+const CLASES_BLOQUE_TEXTO: Record<string, string> = {
+    reserva: 'flex w-full flex-col items-start',
+    dividido: 'flex w-full max-w-[620px] flex-col items-start',
+    texto: 'flex w-full max-w-[680px] flex-col items-start'
+};
+
+const CLASES_BOTON_BASE =
+    'inline-flex min-h-[52px] items-center justify-center rounded-full px-7 py-3 text-center font-(family-name:--font-shields-sans-bold)! text-[15px] font-bold uppercase tracking-wide no-underline! transition-transform hover:scale-105';
+
+const CLASES_BOTON_PRINCIPAL: Record<string, string> = {
+    verde: 'bg-(--accent-feedback-strong)! text-(--surface-brand-primary)!',
+    blanco: 'bg-(--neutral-text-inverted)! text-(--surface-brand-primary)!'
+};
+
+const CLASES_BOTON_SECUNDARIO =
+    'border-2 border-(--accent-highlight-secondary)! bg-transparent! text-(--accent-highlight-secondary)!';
+
+const clasesEnvoltorio = esDividido
+    ? hayMedia
+        ? 'grid grid-cols-1 lg:grid-cols-2'
+        : 'grid grid-cols-1'
+    : 'relative';
+
+const clasesMedia = esDividido
+    ? 'relative order-2 min-h-[220px] lg:min-h-[420px]'
+    : 'absolute inset-0 z-0';
+
+const clasesContenido = esDividido
+    ? 'order-1 flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-12 lg:py-20 xl:px-24'
+    : 'relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 lg:py-20';
+
+const clasesRejilla = esReserva
+    ? 'grid w-full grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center lg:gap-x-12'
+    : 'w-full';
+
+const hayContenido =
+    etiquetaVisible !== '' ||
+    linea1 !== '' ||
+    linea2 !== '' ||
+    descripcionHtml !== '' ||
+    botones.length > 0 ||
+    notaBoton !== '' ||
+    hayMedia ||
+    Astro.slots.has('tarjeta');
+---
+
+{hayContenido && (
+    <section
+        class="relative w-full overflow-hidden bg-(--surface-brand-primary)!"
+        style={fondo ? `background-color: ${fondo}` : undefined}
+    >
+        <div class={clasesEnvoltorio}>
+            {hayMedia && (
+                <div class={clasesMedia}>
+                    <div class="absolute inset-0">
+                        {esVideo ? (
+                            <video
+                                class="hero-topgolf-video h-full w-full object-cover"
+                                src={mediaResuelta.url}
+                                poster={urlPoster || undefined}
+                                autoplay
+                                muted
+                                loop
+                                playsinline
+                                preload="auto"
+                                aria-hidden="true"
+                                tabindex="-1"
+                            ></video>
+                        ) : (
+                            <img
+                                class="h-full w-full object-cover"
+                                src={mediaResuelta.url}
+                                alt={mediaResuelta.alt}
+                                loading="eager"
+                                decoding="async"
+                            />
+                        )}
+
+                        {esVideo && urlPoster && (
+                            <img
+                                class="hero-topgolf-poster h-full w-full object-cover"
+                                src={urlPoster}
+                                alt=""
+                                loading="eager"
+                                decoding="async"
+                            />
+                        )}
+
+                        {esReserva && (
+                            <div
+                                class="absolute inset-0 bg-linear-to-b from-(--surface-brand-primary)/15 via-(--surface-brand-primary)/55 to-(--surface-brand-primary)/85!"
+                                aria-hidden="true"
+                            ></div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            <div class={clasesContenido}>
+                <div class={clasesRejilla}>
+                    <div class={CLASES_BLOQUE_TEXTO[varianteActiva]}>
+                        {etiquetaVisible && (
+                            <span class={CLASES_ETIQUETA[estiloEtiqueta]}>
+                                {etiquetaVisible}
+                            </span>
+                        )}
+
+                        {(linea1 || linea2) && (
+                            <TituloTag class:list={[CLASES_TITULO_BASE, CLASES_TITULO[varianteActiva], 'mt-4']}>
+                                {linea1}
+                                {linea1 && linea2 && <br />}
+                                {linea2}
+                            </TituloTag>
+                        )}
+
+                        {descripcionHtml && (
+                            <div
+                                class:list={[CLASES_TEXTO_BASE, CLASES_TEXTO[varianteActiva]]}
+                                set:html={descripcionHtml}
+                            />
+                        )}
+
+                        {(botones.length > 0 || notaBoton) && (
+                            <div class="mt-7 flex flex-wrap items-center gap-4">
+                                {botones.map((boton, indice) => (
+                                    <a
+                                        id={boton.is_dynamic ? boton.id_boton : ''}
+                                        data-producto_id={boton.is_dynamic ? boton.data_producto_id : ''}
+                                        data-vendedor_id={boton.is_dynamic ? boton.data_vendedor_id : ''}
+                                        href={formatUrl(boton.url)}
+                                        class:list={[
+                                            CLASES_BOTON_BASE,
+                                            indice === 0
+                                                ? CLASES_BOTON_PRINCIPAL[colorPrincipal]
+                                                : CLASES_BOTON_SECUNDARIO,
+                                            { dynamic_btn: boton.is_dynamic }
+                                        ]}
+                                        set:html={boton.texto}
+                                    />
+                                ))}
+
+                                {notaBoton && (
+                                    <span class="font-(family-name:--font-shields-sans-regular)! text-sm text-(--neutral-text-inverted)/80!">
+                                        {notaBoton}
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {esReserva && (
+                        /* Columna de la tarjeta de reserva: el hueco queda siempre
+                           en la variante "reserva" para que la maquetación no
+                           cambie cuando la tarjeta se monte aquí. */
+                        <div class="w-full">
+                            <slot name="tarjeta" />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    </section>
+)}
+
+<style>
+    /* Con movimiento reducido no se reproduce el video: se muestra el poster. */
+    .hero-topgolf-poster {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hero-topgolf-video {
+            display: none;
+        }
+
+        .hero-topgolf-poster {
+            display: block;
+        }
+    }
+
+    .hero-topgolf-texto :global(p) {
+        margin: 0;
+    }
+
+    .hero-topgolf-texto :global(p + p) {
+        margin-top: 0.5rem;
+    }
+
+    .hero-topgolf-texto :global(strong) {
+        color: var(--neutral-text-inverted);
+        font-family: var(--font-shields-sans-bold), sans-serif;
+        font-weight: 700;
+    }
+
+    .hero-topgolf-texto :global(a) {
+        color: inherit;
+        text-decoration: underline;
+    }
+</style>
